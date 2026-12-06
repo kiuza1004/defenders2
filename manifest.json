@@ -1,0 +1,26 @@
+{
+  "name": "Defenders 2 - 성간 행성 수호전",
+  "short_name": "Defenders 2",
+  "description": "360도 우주 행성 궤도 디펜스 웹앱 (10섹터 100단계 · 해적 우주선 침공 · 함대 진화 · 전술 보급 · 책갈피)",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#070b18",
+  "theme_color": "#070b18",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

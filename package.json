@@ -1,0 +1,10 @@
+{
+  "name": "defenders2",
+  "version": "1.0.0",
+  "description": "Defenders 2 - 360도 우주 행성 수호 디펜스 웹앱 (HTML5 Canvas PWA)",
+  "author": "Defenders Studio",
+  "license": "MIT",
+  "scripts": {
+    "check": "node --check game.js && node --check sw.js"
+  }
+}
