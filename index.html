@@ -8,11 +8,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Defenders 2" />
-  <link rel="manifest" href="./manifest.json?v=4" />
+  <link rel="manifest" href="./manifest.json?v=5" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="icon" type="image/png" href="./icon-192.png" />
-  <title>Defenders 2 - 성간 행성 수호전 (좌우 양면 우주 디펜스)</title>
-  <link rel="stylesheet" href="style.css?v=4" />
+  <title>Defenders 2 - 성간 행성 수호전 (360° 우주 디펜스)</title>
+  <link rel="stylesheet" href="style.css?v=5" />
 </head>
 <body>
   <div id="appContainer">
@@ -59,7 +59,7 @@
       </div>
     </header>
 
-    <!-- 중앙 좌·우 양면 우주 전장 캔버스 영역 -->
+    <!-- 중앙 360도 우주 전장 캔버스 영역 -->
     <main id="canvasWrapper">
       <canvas id="gameCanvas" width="1280" height="480"></canvas>
       <div id="activeBuffBanner" class="active-buff-banner hidden"></div>
@@ -80,7 +80,7 @@
     <footer id="bottomPanel">
       <section class="panel-section summon-section">
         <div class="section-header">
-          <span class="section-title">🚀 좌·우 방어 함선 배치 <small>(카드 클릭 후 좌·우 타일 클릭 / 더블클릭 시 자동 배치)</small></span>
+          <span class="section-title">🚀 궤도 방어 함선 배치 <small>(카드 클릭 후 궤도 거점 클릭 / 더블클릭 시 위협 방향 자동 배치)</small></span>
           <button id="retreatModeBtn" class="retreat-btn" type="button" title="우클릭으로도 함선을 회수하여 에너지 일부를 환급받을 수 있습니다">
             🔄 회수 모드 (우클릭)
           </button>
@@ -112,7 +112,7 @@
         <div class="modal-footer">
           <button id="upgradeBookmarkBtn" class="secondary-btn" type="button">🔖 책갈피 체크</button>
           <button id="upgradeShopBtn" class="secondary-btn" type="button">🛒 전술 보급</button>
-          <button id="inspectFieldBtn" class="secondary-btn" type="button">🛰️ 전장 배치 정비하기</button>
+          <button id="inspectFieldBtn" class="secondary-btn" type="button">🛰️ 궤도 배치 정비하기</button>
           <button id="nextWaveBtn" class="primary-btn" type="button">🚀 다음 웨이브 출격!</button>
         </div>
       </div>
@@ -124,7 +124,7 @@
         <div class="menu-top-bar">
           <div>
             <h2 class="menu-main-title">🪐 DEFENDERS 2 : 성간 행성 수호전</h2>
-            <p class="menu-main-sub">좌·우 양면 행성 디펜스 · 10섹터 100단계 은하 해적 침공 &amp; Lv.100 함선 진화</p>
+            <p class="menu-main-sub">360° 행성 궤도 디펜스 · 10섹터 100단계 은하 해적 침공 &amp; Lv.100 함선 진화</p>
           </div>
           <button id="menuTopCloseBtn" class="hud-btn" type="button" title="닫기 (ESC)">✕</button>
         </div>
@@ -203,6 +203,6 @@
     </div>
   </div>
 
-  <script src="game.js?v=4"></script>
+  <script src="game.js?v=5"></script>
 </body>
 </html>

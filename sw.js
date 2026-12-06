@@ -1,4 +1,4 @@
-const CACHE_NAME = 'defenders2-pwa-v4';
+const CACHE_NAME = 'defenders2-pwa-v5';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());
