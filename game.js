@@ -2,20 +2,29 @@
 
 /**
  * ============================================================================
- * CONFIG: Defenders 2 - 360도 우주 행성 궤도 디펜스 밸런스 및 데이터
+ * CONFIG: Defenders 2 - 중앙 행성 좌·우 양면 우주 디펜스 밸런스 및 데이터
  * ============================================================================
  */
 const CONFIG = {
   SPACE: {
-    planetRadius: 54,
-    innerRingRadius: 112,
-    outerRingRadius: 184,
-    innerSlots: 6,
-    outerSlots: 12,
-    nodeHitRadius: 27,
-    blockCaptureRadius: 72,
+    width: 1280,
+    height: 480,
+    lanes: 3,
+    colsPerSide: 3,
+    laneTopY: 78,
+    laneHeight: 114,
+    colWidth: 104,
+    leftGridStartX: 244,
+    rightGridStartX: 724,
+    leftSpawnX: 46,
+    rightSpawnX: 1234,
+    planetX: 640,
+    planetY: 249,
+    planetRadius: 62,
+    leftPlanetEntryX: 562,
+    rightPlanetEntryX: 718,
     blockStandOff: 32,
-    planetAutoRange: 148,
+    planetAutoRange: 175,
     planetAutoInterval: 1.45,
     planetAutoBaseDmg: 16
   },
@@ -53,13 +62,13 @@ const CONFIG = {
       def: 16,
       heal: 0,
       attackInterval: 1.08,
-      range: 108,
+      range: 118,
       blockCount: 3,
       cleaveTargets: 1,
       armorPierce: 0.15,
       critChance: 0.06,
       critMultiplier: 1.5,
-      preferredRing: 1
+      preferredCols: [0, 5, 1, 4, 2, 3]
     },
     striker: {
       id: 'striker',
@@ -73,13 +82,13 @@ const CONFIG = {
       def: 10,
       heal: 0,
       attackInterval: 0.9,
-      range: 158,
+      range: 172,
       blockCount: 2,
       cleaveTargets: 2,
       armorPierce: 0.35,
       critChance: 0.16,
       critMultiplier: 1.6,
-      preferredRing: 1
+      preferredCols: [1, 4, 0, 5, 2, 3]
     },
     railgun: {
       id: 'railgun',
@@ -93,13 +102,13 @@ const CONFIG = {
       def: 2,
       heal: 0,
       attackInterval: 0.88,
-      range: 345,
+      range: 385,
       blockCount: 1,
       cleaveTargets: 1,
       armorPierce: 0.05,
       critChance: 0.24,
       critMultiplier: 1.6,
-      preferredRing: 0
+      preferredCols: [2, 3, 1, 4, 0, 5]
     },
     repair: {
       id: 'repair',
@@ -113,13 +122,13 @@ const CONFIG = {
       def: 4,
       heal: 56,
       attackInterval: 1.12,
-      range: 310,
+      range: 335,
       blockCount: 1,
       cleaveTargets: 1,
       armorPierce: 0.2,
       critChance: 0.06,
       critMultiplier: 1.4,
-      preferredRing: 0
+      preferredCols: [2, 3, 1, 4, 0, 5]
     }
   },
 
@@ -519,45 +528,45 @@ const CONFIG = {
   LORE: {
     storyTitle: '🌌 에테리아 성계 수호전 - 작전 브리핑',
     storyText:
-      '은하 외곽의 마지막 푸른 생명의 혹성 「에테리아(Aetheria)」가 은하 해적 연합의 대규모 침공을 받고 있습니다! 사방 360도 워프 게이트에서 몰려오는 해적 우주선과 5대 기함 보스들이 행성의 에너지 쉴드를 무너뜨리려 합니다. 사령관인 당신은 행성 주위의 2중 방어 궤도(내부 6거점 · 외부 12거점)에 4종의 첨단 방어 함선을 전략적으로 배치하고 육성해, 총 10섹터 100단계의 해적 공세로부터 행성을 지켜내야 합니다!',
+      '은하 외곽의 마지막 푸른 생명의 혹성 「에테리아(Aetheria)」가 은하 해적 연합의 대규모 양면 침공을 받고 있습니다! 좌·우 양쪽 우주 워프 게이트에서 3개 항로를 따라 몰려오는 해적 우주선과 5대 기함 보스들이 중앙 행성의 에너지 쉴드를 노리고 있습니다. 사령관인 당신은 행성 좌측(3×3)과 우측(3×3) 총 18개 방어 구역에 4종의 첨단 방어 함선을 전략적으로 배치하고 육성해, 총 10섹터 100단계의 해적 공세를 막아내야 합니다!',
     heroGuides: {
       aegis: {
-        title: '궤도 방벽 · 이지스 방어함',
-        bio: '외부 궤도에서 중력 견인 빔으로 접근하는 해적선을 포박하는 철벽 탱커 함선입니다.',
+        title: '전선 방벽 · 이지스 방어함',
+        bio: '좌·우 최전열에서 중력 견인 빔으로 접근하는 해적선을 포박하는 철벽 탱커 함선입니다.',
         mechanics:
-          '높은 선체 내구도와 방어력, 기본 저지 수 3을 보유해 주변 반경에 접근한 해적선을 중력 빔으로 강제 정지시키고 행성 침투를 차단합니다.',
+          '높은 선체 내구도와 방어력, 기본 저지 수 3을 보유해 같은 항로로 돌진하는 해적선을 저지하고 후열의 레일건함·수리함을 보호합니다.',
         growth: '15레벨마다 기본 저지 수 +1 (최대 9척 저지) · 25/50/75레벨 장갑·위상 링·에너지 윙 진화'
       },
       striker: {
         title: '근접 파괴 · 블레이드 강습함',
         bio: '고출력 플라즈마 블레이드로 중장갑 해적 순양함을 단숨에 절단하는 근접 화력함입니다.',
         mechanics:
-          '넓은 근접 사거리(158)와 동시 다중 타격(기본 2척), 장갑 관통 35%를 갖춰 레이저 저항이 높은 순양함·아이언클라드 전함 격파에 필수입니다.',
+          '이지스함 바로 뒤 칸에서도 저지된 적을 함께 타격하는 넓은 근접 사거리(172)와 동시 다중 타격(기본 2척), 장갑 관통 35%를 갖춰 중장갑 함선 격파에 필수입니다.',
         growth: '20레벨마다 동시 타격 대상 +1 (최대 6척) · 25/50/75레벨 트윈 블레이드·오라·윙 진화'
       },
       railgun: {
         title: '초장거리 저격 · 레일건 저격함',
-        bio: '내부 궤도에서 360도 전방위를 커버하며 초고속 전자기 탄환으로 해적선을 저격합니다.',
+        bio: '행성 인접 후열에서 초고속 전자기 탄환으로 좌·우 양면의 해적선을 정밀 저격합니다.',
         mechanics:
-          '긴 사거리(345)와 높은 치명타 확률로 사방 어디서 오는 적이든 즉시 요격합니다. 선체가 약하므로 외부 궤도의 이지스함·강습함과 조합하세요.',
+          '긴 사거리(385)와 높은 치명타 확률로 접근하는 해적선을 원거리에서 요격합니다. 선체가 약하므로 외곽 전열의 이지스함·강습함과 조합하세요.',
         growth: '레벨업 시 사거리·치명타 지속 증가 · 25/50/75레벨 듀얼 레일·타겟팅 오라·윙 진화'
       },
       repair: {
         title: '함대 지원 · 나노 수리함',
-        bio: '손상된 아군 함선에 나노 드론 광선을 발사해 전선을 유지하는 핵심 지원함입니다.',
+        bio: '행성 인접 후열에서 손상된 아군 함선에 나노 드론 광선을 발사해 좌·우 전선을 유지하는 지원함입니다.',
         mechanics:
-          '사거리 내 내구도 비율이 가장 낮은 아군 함선을 자동 우선 수리하며, 아군이 모두 완충 상태면 방어력 20%를 관통하는 이온 탄환으로 지원 사격합니다.',
+          '사거리(335) 내 내구도 비율이 가장 낮은 아군 함선을 자동 우선 수리하며, 아군이 모두 완충 상태면 방어력 20%를 관통하는 이온 탄환으로 지원 사격합니다.',
         growth: '30/60/90레벨 달성 시 동시 수리 대상 +1척 증가 (최대 4척 동시 회복) · 외형 진화'
       }
     },
     enemyGuides: {
-      raider: { role: '고속 약탈정', desc: '빠른 속도로 사방에서 몰려오는 해적 정찰선입니다. 비어 있는 방향을 빠르게 돌파합니다.' },
+      raider: { role: '고속 약탈정', desc: '빠른 속도로 좌·우 항로에서 몰려오는 해적 정찰선입니다. 비어 있는 항로를 빠르게 돌파합니다.' },
       corsair: { role: '근접 강습함 · 원거리저항 22%', desc: '튼튼한 선체와 레이저 편향 장갑을 지닌 주력 해적선입니다.' },
       sniper_drone: { role: '원거리 플라즈마 저격정', desc: '사거리 245에서 아군 함선을 포격하며 행성으로 접근합니다.' },
-      interceptor: { role: '초고속 기습 요격기', desc: '매우 빠른 추진력으로 외부 궤도 저지 수를 순식간에 소모시키는 교란기입니다.' },
+      interceptor: { role: '초고속 기습 요격기', desc: '매우 빠른 추진력으로 전열 저지 수를 순식간에 소모시키는 교란기입니다.' },
       dread_hulk: { role: '중장갑 순양함 · 원거리저항 45%', desc: '저지 수 2를 차지하고 원거리 피해를 45% 경감합니다. 강습함의 관통 화력이 효과적입니다.' },
       jammer_ship: { role: '장거리 이온 포격함', desc: '사거리 270에서 강력한 이온 포격을 퍼부으며 전진합니다. 수리함과 집중 포화로 제압하세요.' },
-      rammer: { role: '고화력 돌격 충각함', desc: '빠른 속도와 매서운 근접 화력으로 외부 궤도 방어선을 압박합니다.' },
+      rammer: { role: '고화력 돌격 충각함', desc: '빠른 속도와 매서운 근접 화력으로 좌·우 전열 방어선을 압박합니다.' },
       iron_frigate: { role: '철벽 중장갑 전함 · 원거리저항 55%', desc: '높은 방어력과 중장갑으로 원거리 피해를 55% 막아냅니다. 강습함 배치와 EMP 스킬이 핵심입니다.' },
       boss_krag: { role: '1섹터 보스 · 자가수리 & EMP', desc: '주기적으로 최대 내구도의 8%를 자가 수리하고 주변에 EMP 충격파를 방출합니다.' },
       boss_wraith: { role: '2섹터 보스 · 함재기 사출', desc: '원거리 암흑 빔과 함께 주변 해적선을 수리하고 스나이퍼·요격기를 즉시 사출합니다.' },
@@ -574,7 +583,7 @@ const CONFIG = {
     '외곽 정찰 습격',
     '원거리 포격 진형',
     '중장갑 돌파 함대',
-    '360° 기습 강습대',
+    '양면 기습 강습대',
     '중간 보스 기함전',
     '이온 포격 포위망',
     '버서커 충각 돌격',
@@ -650,7 +659,7 @@ const CONFIG = {
   }
 })();
 
-const BOOKMARK_STORAGE_KEY = 'defenders2_bookmarks_v1';
+const BOOKMARK_STORAGE_KEY = 'defenders2_bookmarks_v2';
 const BOOKMARK_SLOT_COUNT = 3;
 const HERO_ORDER = ['aegis', 'striker', 'railgun', 'repair'];
 
@@ -740,35 +749,60 @@ function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
-// 18개 동심원 궤도 거점(내부 6개 + 외부 12개) 좌표 생성
-const ORBIT_NODES = (function buildOrbitNodes() {
-  const nodes = [];
-  let idx = 0;
-  for (let i = 0; i < CONFIG.SPACE.innerSlots; i++) {
-    const angle = (i / CONFIG.SPACE.innerSlots) * Math.PI * 2 - Math.PI / 2;
-    nodes.push({
-      id: idx++,
-      ring: 0,
-      slot: i,
-      angle,
-      radius: CONFIG.SPACE.innerRingRadius,
-      x: Math.cos(angle) * CONFIG.SPACE.innerRingRadius,
-      y: Math.sin(angle) * CONFIG.SPACE.innerRingRadius
-    });
+// 좌측 3행×3열(col 0~2) + 우측 3행×3열(col 3~5) 총 18개 대칭 방어 거점 생성
+function getLaneCenterY(lane) {
+  return CONFIG.SPACE.laneTopY + lane * CONFIG.SPACE.laneHeight + CONFIG.SPACE.laneHeight * 0.5;
+}
+
+const GRID_SLOTS = (function buildGridSlots() {
+  const slots = [];
+  const { lanes, colsPerSide, colWidth, laneTopY, laneHeight, leftGridStartX, rightGridStartX } = CONFIG.SPACE;
+  let id = 0;
+
+  // 좌측 3열 (col 0: 최전열, col 1: 중열, col 2: 행성 인접 후열)
+  for (let lane = 0; lane < lanes; lane++) {
+    for (let c = 0; c < colsPerSide; c++) {
+      const rx = leftGridStartX + c * colWidth;
+      const ry = laneTopY + lane * laneHeight;
+      slots.push({
+        id: id++,
+        side: 'left',
+        lane,
+        col: c,
+        isFrontline: c <= 1,
+        x: rx + colWidth * 0.5,
+        y: ry + laneHeight * 0.5,
+        rectX: rx,
+        rectY: ry,
+        rectW: colWidth,
+        rectH: laneHeight
+      });
+    }
   }
-  for (let i = 0; i < CONFIG.SPACE.outerSlots; i++) {
-    const angle = ((i + 0.5) / CONFIG.SPACE.outerSlots) * Math.PI * 2 - Math.PI / 2;
-    nodes.push({
-      id: idx++,
-      ring: 1,
-      slot: i,
-      angle,
-      radius: CONFIG.SPACE.outerRingRadius,
-      x: Math.cos(angle) * CONFIG.SPACE.outerRingRadius,
-      y: Math.sin(angle) * CONFIG.SPACE.outerRingRadius
-    });
+
+  // 우측 3열 (col 3: 행성 인접 후열, col 4: 중열, col 5: 최전열)
+  for (let lane = 0; lane < lanes; lane++) {
+    for (let c = 0; c < colsPerSide; c++) {
+      const rx = rightGridStartX + c * colWidth;
+      const ry = laneTopY + lane * laneHeight;
+      const col = colsPerSide + c;
+      slots.push({
+        id: id++,
+        side: 'right',
+        lane,
+        col,
+        isFrontline: col >= 4,
+        x: rx + colWidth * 0.5,
+        y: ry + laneHeight * 0.5,
+        rectX: rx,
+        rectY: ry,
+        rectW: colWidth,
+        rectH: laneHeight
+      });
+    }
   }
-  return nodes;
+
+  return slots;
 })();
 
 /**
@@ -1478,11 +1512,11 @@ class Defenders2Game {
 
     this.toastTimer = null;
     this.lastTimestamp = performance.now();
-    this.hoverNodeId = null;
-    this.viewW = 1280;
-    this.viewH = 480;
+    this.hoverSlotId = null;
+    this.viewW = CONFIG.SPACE.width;
+    this.viewH = CONFIG.SPACE.height;
     this.dpr = 1;
-    this.worldScale = 0.92;
+    this.nextSpawnSide = 'left';
 
     this.lastTapHeroId = null;
     this.lastTapTime = 0;
@@ -1612,7 +1646,7 @@ class Defenders2Game {
 
   /**
    * ============================================================================
-   * 좌표 변환 & 반응형 스케일
+   * 좌표 변환 & 반응형 스케일 (논리 1280x480 좌·우 대칭 전장)
    * ============================================================================
    */
   handleViewportScale() {
@@ -1633,7 +1667,6 @@ class Defenders2Game {
     this.viewW = cssW;
     this.viewH = cssH;
     this.dpr = dpr;
-    this.worldScale = Math.min(cssW / 500, cssH / 460);
 
     const targetW = Math.floor(cssW * dpr);
     const targetH = Math.floor(cssH * dpr);
@@ -1643,53 +1676,21 @@ class Defenders2Game {
     }
   }
 
-  worldToScreen(wx, wy) {
-    return {
-      x: this.viewW * 0.5 + wx * this.worldScale,
-      y: this.viewH * 0.5 + wy * this.worldScale
-    };
-  }
-
-  screenToWorld(sx, sy) {
-    return {
-      x: (sx - this.viewW * 0.5) / this.worldScale,
-      y: (sy - this.viewH * 0.5) / this.worldScale
-    };
-  }
-
-  getCanvasWorldPos(e) {
+  getCanvasLogicalPos(e) {
     const rect = this.canvas.getBoundingClientRect();
-    const sx = e.clientX - rect.left;
-    const sy = e.clientY - rect.top;
-    return this.screenToWorld(sx, sy);
+    return {
+      x: ((e.clientX - rect.left) / Math.max(1, rect.width)) * CONFIG.SPACE.width,
+      y: ((e.clientY - rect.top) / Math.max(1, rect.height)) * CONFIG.SPACE.height
+    };
   }
 
-  getOrbitNodeFromWorldPos(wx, wy) {
-    let best = null;
-    let bestDist = CONFIG.SPACE.nodeHitRadius + 9;
-    for (const node of ORBIT_NODES) {
-      const d = getDistance(wx, wy, node.x, node.y);
-      if (d <= bestDist) {
-        bestDist = d;
-        best = node;
+  getSlotFromLogicalPos(x, y) {
+    for (const s of GRID_SLOTS) {
+      if (x >= s.rectX && x < s.rectX + s.rectW && y >= s.rectY && y < s.rectY + s.rectH) {
+        return s;
       }
     }
-    return best;
-  }
-
-  getSpawnPosForAngle(angle) {
-    const halfW = (this.viewW * 0.5) / this.worldScale;
-    const halfH = (this.viewH * 0.5) / this.worldScale;
-    const cos = Math.cos(angle);
-    const sin = Math.sin(angle);
-    const dx = Math.abs(cos) > 0.001 ? halfW / Math.abs(cos) : 9999;
-    const dy = Math.abs(sin) > 0.001 ? halfH / Math.abs(sin) : 9999;
-    const edgeDist = Math.min(dx, dy);
-    const spawnDist = clamp(edgeDist + 26, 265, 480);
-    return {
-      x: cos * spawnDist,
-      y: sin * spawnDist
-    };
+    return null;
   }
 
   /**
@@ -1801,48 +1802,48 @@ class Defenders2Game {
 
     // 캔버스 마우스/터치 상호작용
     this.canvas.addEventListener('mousemove', (e) => {
-      const pos = this.getCanvasWorldPos(e);
-      const node = this.getOrbitNodeFromWorldPos(pos.x, pos.y);
-      this.hoverNodeId = node ? node.id : null;
+      const pos = this.getCanvasLogicalPos(e);
+      const slot = this.getSlotFromLogicalPos(pos.x, pos.y);
+      this.hoverSlotId = slot ? slot.id : null;
     });
 
     this.canvas.addEventListener('mouseleave', () => {
-      this.hoverNodeId = null;
+      this.hoverSlotId = null;
     });
 
     this.canvas.addEventListener('click', (e) => {
       if (this.phase === 'ended' || this.menuOpen || this.shopOpen || this.bookmarkOpen) return;
-      const pos = this.getCanvasWorldPos(e);
-      const node = this.getOrbitNodeFromWorldPos(pos.x, pos.y);
-      if (!node) return;
+      const pos = this.getCanvasLogicalPos(e);
+      const slot = this.getSlotFromLogicalPos(pos.x, pos.y);
+      if (!slot) return;
 
-      const existing = this.getHeroAtNode(node.id);
+      const existing = this.getHeroAtSlot(slot.id);
       if (this.retreatMode) {
         if (existing) {
-          this.retreatHeroAtNode(node.id);
+          this.retreatHeroAtSlot(slot.id);
         } else {
-          this.showToast('회수할 함선이 없는 빈 궤도 거점입니다.');
+          this.showToast('회수할 함선이 없는 빈 타일입니다.');
         }
         return;
       }
 
       if (existing) {
-        this.showToast(`이미 [${existing.name}]이 배치된 거점입니다. 우클릭으로 회수할 수 있습니다.`);
+        this.showToast(`이미 [${existing.name}]이 배치된 구역입니다. 우클릭으로 회수할 수 있습니다.`);
         return;
       }
 
       if (this.selectedHeroId) {
-        this.deployHero(this.selectedHeroId, node.id);
+        this.deployHero(this.selectedHeroId, slot.id);
       }
     });
 
     this.canvas.addEventListener('contextmenu', (e) => {
       e.preventDefault();
       if (this.phase === 'ended' || this.menuOpen || this.shopOpen || this.bookmarkOpen) return;
-      const pos = this.getCanvasWorldPos(e);
-      const node = this.getOrbitNodeFromWorldPos(pos.x, pos.y);
-      if (node && this.getHeroAtNode(node.id)) {
-        this.retreatHeroAtNode(node.id);
+      const pos = this.getCanvasLogicalPos(e);
+      const slot = this.getSlotFromLogicalPos(pos.x, pos.y);
+      if (slot && this.getHeroAtSlot(slot.id)) {
+        this.retreatHeroAtSlot(slot.id);
       }
     });
 
@@ -1943,7 +1944,7 @@ class Defenders2Game {
 
   /**
    * ============================================================================
-   * 웨이브 & 해적 우주선 스폰 (사방 360도 워프 진입)
+   * 웨이브 & 해적 우주선 스폰 (좌·우 양쪽 워프 게이트에서 중앙 행성으로 침공)
    * ============================================================================
    */
   startWave(index) {
@@ -1959,7 +1960,7 @@ class Defenders2Game {
     this.updateDynamicUI();
   }
 
-  spawnNextEnemy(forcedType = null, forcedAngle = null, forcedPos = null) {
+  spawnNextEnemy(forcedType = null, forcedSide = null, forcedLane = null, forcedX = null) {
     const enemyType = forcedType || this.spawnQueue.shift();
     if (!enemyType) return null;
     const cfg = CONFIG.ENEMIES[enemyType];
@@ -1970,8 +1971,24 @@ class Defenders2Game {
     const atkScale = 1 + wIdx * 0.115 + Math.pow(wIdx, 1.44) * 0.007;
     const defBonus = Math.floor(wIdx * 0.35);
 
-    const angle = forcedAngle != null ? forcedAngle : Math.random() * Math.PI * 2;
-    const pos = forcedPos ? { x: forcedPos.x, y: forcedPos.y } : this.getSpawnPosForAngle(angle);
+    let side = forcedSide;
+    if (!side) {
+      side = this.nextSpawnSide;
+      this.nextSpawnSide = this.nextSpawnSide === 'left' ? 'right' : 'left';
+    }
+    const lane =
+      forcedLane != null
+        ? forcedLane
+        : cfg.isBoss
+          ? 1
+          : Math.floor(Math.random() * CONFIG.SPACE.lanes);
+    const x =
+      forcedX != null
+        ? forcedX
+        : side === 'left'
+          ? CONFIG.SPACE.leftSpawnX
+          : CONFIG.SPACE.rightSpawnX;
+    const y = getLaneCenterY(lane) + (Math.random() - 0.5) * 14;
 
     const enemy = {
       uid: this.nextEntityId++,
@@ -1980,15 +1997,17 @@ class Defenders2Game {
       emoji: cfg.emoji,
       color: cfg.color,
       isBoss: Boolean(cfg.isBoss),
+      side,
+      lane,
       radius: cfg.radius,
-      x: pos.x,
-      y: pos.y,
-      angle: Math.atan2(-pos.y, -pos.x),
+      x,
+      y,
+      angle: side === 'left' ? 0 : Math.PI,
       maxHp: Math.round(cfg.maxHp * hpScale),
       hp: Math.round(cfg.maxHp * hpScale),
       atk: Math.round(cfg.atk * atkScale),
       def: cfg.def + defBonus,
-      speed: cfg.speed,
+      speed: Math.round(cfg.speed * 1.15),
       range: cfg.range,
       attackInterval: cfg.attackInterval,
       attackCooldown: 0.35,
@@ -2014,8 +2033,8 @@ class Defenders2Game {
     // 워프 게이트 진입 링 이펙트
     this.effects.push({
       type: 'ring',
-      x: pos.x,
-      y: pos.y,
+      x,
+      y,
       radius: 8,
       maxRadius: cfg.isBoss ? 68 : 34,
       color: cfg.isBoss ? '#f43f5e' : cfg.color,
@@ -2029,7 +2048,7 @@ class Defenders2Game {
 
   /**
    * ============================================================================
-   * 함선 스탯, 시너지, 궤도 배치/자동배치/회수
+   * 함선 스탯, 시너지, 좌·우 대칭 배치/자동배치/회수
    * ============================================================================
    */
   getMaxPartyUnits() {
@@ -2040,8 +2059,8 @@ class Defenders2Game {
     return CONFIG.ECONOMY.maxPartyUnits + extra;
   }
 
-  getHeroAtNode(nodeId) {
-    return this.heroes.find((h) => h.nodeId === nodeId) || null;
+  getHeroAtSlot(slotId) {
+    return this.heroes.find((h) => h.slotId === slotId) || null;
   }
 
   computeHeroBaseStats(heroType) {
@@ -2152,14 +2171,14 @@ class Defenders2Game {
     }
   }
 
-  deployHero(heroType, nodeId) {
+  deployHero(heroType, slotId) {
     const cfg = CONFIG.HEROES[heroType];
-    const node = ORBIT_NODES[nodeId];
-    if (!cfg || !node) return false;
+    const slot = GRID_SLOTS[slotId];
+    if (!cfg || !slot) return false;
 
-    if (this.getHeroAtNode(nodeId)) {
+    if (this.getHeroAtSlot(slotId)) {
       this.sound.playError();
-      this.showToast('이미 방어 함선이 배치된 궤도 거점입니다!');
+      this.showToast('이미 방어 함선이 배치된 구역입니다!');
       return false;
     }
 
@@ -2185,11 +2204,13 @@ class Defenders2Game {
       name: cfg.name,
       emoji: cfg.emoji,
       color: cfg.color,
-      nodeId,
-      ring: node.ring,
-      x: node.x,
-      y: node.y,
-      angle: node.angle,
+      slotId,
+      side: slot.side,
+      lane: slot.lane,
+      col: slot.col,
+      x: slot.x,
+      y: slot.y,
+      angle: slot.side === 'left' ? Math.PI : 0,
       maxHp: base.maxHp,
       hp: base.maxHp,
       atk: base.atk,
@@ -2231,44 +2252,44 @@ class Defenders2Game {
     const cfg = CONFIG.HEROES[heroType];
     if (!cfg) return;
 
-    const preferredRing = cfg.preferredRing;
-    const ringOrder = preferredRing === 1 ? [1, 0] : [0, 1];
+    // 좌측/우측 중 아군이 적거나 해적 위협이 더 높은 쪽을 우선 배치
+    const leftHeroes = this.heroes.filter((h) => h.side === 'left').length;
+    const rightHeroes = this.heroes.filter((h) => h.side === 'right').length;
+    const leftEnemies = this.enemies.filter((e) => e.hp > 0 && e.side === 'left').length;
+    const rightEnemies = this.enemies.filter((e) => e.hp > 0 && e.side === 'right').length;
 
-    for (const ring of ringOrder) {
-      const candidates = ORBIT_NODES.filter((n) => n.ring === ring && !this.getHeroAtNode(n.id));
-      if (candidates.length === 0) continue;
-
-      // 현재 살아있는 해적선이 가장 위협적으로 접근 중인 방향에 가까운 빈 거점 우선 선택
-      candidates.sort((a, b) => {
-        const threatA = this.computeNodeThreatScore(a);
-        const threatB = this.computeNodeThreatScore(b);
-        return threatB - threatA;
-      });
-
-      this.deployHero(heroType, candidates[0].id);
-      return;
+    const preferRight = rightEnemies - rightHeroes > leftEnemies - leftHeroes;
+    const preferredCols = [...cfg.preferredCols];
+    if (preferRight) {
+      // 각 대칭 쌍 (0,5), (1,4), (2,3)에서 우측 우선으로 스왑
+      for (let i = 0; i + 1 < preferredCols.length; i += 2) {
+        const tmp = preferredCols[i];
+        preferredCols[i] = preferredCols[i + 1];
+        preferredCols[i + 1] = tmp;
+      }
     }
 
-    this.showToast('배치 가능한 빈 궤도 거점이 없습니다!');
+    const laneOrder = [1, 0, 2].sort((a, b) => {
+      const ca = this.heroes.filter((h) => h.lane === a && h.type === heroType).length;
+      const cb = this.heroes.filter((h) => h.lane === b && h.type === heroType).length;
+      return ca - cb;
+    });
+
+    for (const col of preferredCols) {
+      for (const lane of laneOrder) {
+        const slot = GRID_SLOTS.find((s) => s.col === col && s.lane === lane);
+        if (slot && !this.getHeroAtSlot(slot.id)) {
+          this.deployHero(heroType, slot.id);
+          return;
+        }
+      }
+    }
+
+    this.showToast('배치 가능한 빈 방어 구역이 없습니다!');
   }
 
-  computeNodeThreatScore(node) {
-    let score = 0;
-    for (const e of this.enemies) {
-      if (e.hp <= 0) continue;
-      const d = getDistance(node.x, node.y, e.x, e.y);
-      score += 400 / Math.max(40, d);
-    }
-    // 주변에 아군이 덜 몰린 곳 약간 가산 (균등 분산)
-    for (const h of this.heroes) {
-      const hd = getDistance(node.x, node.y, h.x, h.y);
-      if (hd < 120) score -= 1.2;
-    }
-    return score;
-  }
-
-  retreatHeroAtNode(nodeId) {
-    const idx = this.heroes.findIndex((h) => h.nodeId === nodeId);
+  retreatHeroAtSlot(slotId) {
+    const idx = this.heroes.findIndex((h) => h.slotId === slotId);
     if (idx === -1) return;
 
     const hero = this.heroes[idx];
@@ -2382,7 +2403,11 @@ class Defenders2Game {
         const maxRange = a.range + skill.rangeBonus;
         const targets = this.enemies
           .filter((e) => e.hp > 0 && getDistance(a.x, a.y, e.x, e.y) <= maxRange)
-          .sort((x, y) => Math.hypot(x.x, x.y) - Math.hypot(y.x, y.y))
+          .sort(
+            (x, y) =>
+              getDistance(x.x, x.y, CONFIG.SPACE.planetX, CONFIG.SPACE.planetY) -
+              getDistance(y.x, y.y, CONFIG.SPACE.planetX, CONFIG.SPACE.planetY)
+          )
           .slice(0, skill.maxTargetsPerUnit);
 
         for (const t of targets) {
@@ -2434,8 +2459,8 @@ class Defenders2Game {
       this.baseHp = Math.min(this.baseMaxHp, this.baseHp + skill.baseRepair);
       this.effects.push({
         type: 'ring',
-        x: 0,
-        y: 0,
+        x: CONFIG.SPACE.planetX,
+        y: CONFIG.SPACE.planetY,
         radius: CONFIG.SPACE.planetRadius,
         maxRadius: CONFIG.SPACE.planetRadius + 46,
         color: '#38bdf8',
@@ -2477,9 +2502,9 @@ class Defenders2Game {
 
     // 유성 연출
     if (Math.random() < dt * 0.25 && this.shootingStars.length < 2) {
-      const sx = (Math.random() - 0.5) * 900;
-      const sy = -280 + Math.random() * 180;
-      this.shootingStars.push({ x: sx, y: sy, vx: 320 + Math.random() * 180, vy: 110 + Math.random() * 90, life: 0.7 });
+      const sx = Math.random() * 900;
+      const sy = 10 + Math.random() * 140;
+      this.shootingStars.push({ x: sx, y: sy, vx: 320 + Math.random() * 180, vy: 80 + Math.random() * 60, life: 0.7 });
     }
     for (const st of this.shootingStars) {
       st.x += st.vx * dt;
@@ -2518,7 +2543,7 @@ class Defenders2Game {
       this.refreshAllHeroStats(false);
     }
 
-    // 3. 사방 360도 해적선 스폰
+    // 3. 좌·우 양쪽 우주 항로 해적선 스폰
     if (this.phase === 'combat' && this.spawnQueue.length > 0) {
       this.spawnTimer -= dt;
       if (this.spawnTimer <= 0) {
@@ -2528,11 +2553,12 @@ class Defenders2Game {
           maxSquad > 1 && this.spawnQueue.length >= 2 && this.spawnQueue.length % 2 === 0
             ? Math.min(maxSquad, this.spawnQueue.length)
             : 1;
-        const baseAngle = Math.random() * Math.PI * 2;
+        const startLane = Math.floor(Math.random() * CONFIG.SPACE.lanes);
         for (let b = 0; b < burstCount; b++) {
-          // 다중 스폰 시 서로 다른 방향(사방 분산)에서 몰려오도록 각도 분산
-          const angle = baseAngle + (b * Math.PI * 2) / burstCount + (Math.random() - 0.5) * 0.45;
-          this.spawnNextEnemy(null, angle);
+          const nextType = this.spawnQueue[0];
+          const isBoss = CONFIG.ENEMIES[nextType] && CONFIG.ENEMIES[nextType].isBoss;
+          const forcedLane = isBoss ? 1 : burstCount > 1 ? (startLane + b) % CONFIG.SPACE.lanes : null;
+          this.spawnNextEnemy(null, null, forcedLane);
         }
         this.spawnTimer = this.currentSpawnInterval * (burstCount > 1 ? 1.35 : 1);
       }
@@ -2566,16 +2592,18 @@ class Defenders2Game {
     this.planetAutoCooldown -= dt;
     if (this.planetAutoCooldown > 0) return;
 
+    const px = CONFIG.SPACE.planetX;
+    const py = CONFIG.SPACE.planetY;
     const near = this.enemies
-      .filter((e) => e.hp > 0 && Math.hypot(e.x, e.y) <= CONFIG.SPACE.planetAutoRange)
-      .sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y));
+      .filter((e) => e.hp > 0 && getDistance(e.x, e.y, px, py) <= CONFIG.SPACE.planetAutoRange)
+      .sort((a, b) => getDistance(a.x, a.y, px, py) - getDistance(b.x, b.y, px, py));
 
     if (near.length === 0) return;
     const target = near[0];
     const dmg = Math.round(CONFIG.SPACE.planetAutoBaseDmg * (1 + (this.levels.base - 1) * 0.14));
     this.beams.push({
-      x1: 0,
-      y1: 0,
+      x1: px,
+      y1: py,
       x2: target.x,
       y2: target.y,
       color: '#38bdf8',
@@ -2632,15 +2660,23 @@ class Defenders2Game {
         }
       }
 
-      const candidates = this.enemies.filter((e) => e.hp > 0 && getDistance(hero.x, hero.y, e.x, e.y) <= hero.range);
+      const candidates = this.enemies.filter((e) => {
+        if (e.hp <= 0) return false;
+        if (hero.type === 'aegis' && (e.side !== hero.side || e.lane !== hero.lane)) return false;
+        if (hero.type === 'striker' && e.side !== hero.side) return false;
+        if (hero.type === 'striker' && e.lane !== hero.lane && Math.abs(e.y - hero.y) > 95) return false;
+        return getDistance(hero.x, hero.y, e.x, e.y) <= hero.range;
+      });
       if (candidates.length === 0) continue;
 
-      // 저지 중인 해적선 우선, 그 다음 행성(0,0)에 가장 가까운 해적선 우선
+      // 저지 중인 해적선 우선, 그 다음 중앙 행성에 가장 가까운 해적선 우선
+      const px = CONFIG.SPACE.planetX;
+      const py = CONFIG.SPACE.planetY;
       candidates.sort((a, b) => {
         const aBlocked = a.blockedById === hero.uid ? -1 : 0;
         const bBlocked = b.blockedById === hero.uid ? -1 : 0;
         if (aBlocked !== bBlocked) return aBlocked - bBlocked;
-        return Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y);
+        return getDistance(a.x, a.y, px, py) - getDistance(b.x, b.y, px, py);
       });
 
       const primary = candidates[0];
@@ -2719,47 +2755,56 @@ class Defenders2Game {
         }
       }
 
-      // 360도 중력 견인 저지 확인
+      // 좌·우 항로 저지 확인 (같은 방향·같은 항로의 전방 아군 함선)
       let blocker = enemy.blockedById
         ? this.heroes.find((h) => h.uid === enemy.blockedById && h.hp > 0)
         : null;
 
       if (!blocker) {
         enemy.blockedById = null;
-        const nearHeroes = this.heroes
-          .filter((h) => h.hp > 0 && getDistance(enemy.x, enemy.y, h.x, h.y) <= CONFIG.SPACE.blockCaptureRadius)
-          .sort((a, b) => {
-            // 이지스/강습함 우선, 가까운 순
-            const prioA = a.type === 'aegis' ? 0 : a.type === 'striker' ? 1 : 2;
-            const prioB = b.type === 'aegis' ? 0 : b.type === 'striker' ? 1 : 2;
-            if (prioA !== prioB) return prioA - prioB;
-            return getDistance(enemy.x, enemy.y, a.x, a.y) - getDistance(enemy.x, enemy.y, b.x, b.y);
-          });
+        const laneHeroes = this.heroes
+          .filter((h) => h.side === enemy.side && h.lane === enemy.lane && h.hp > 0)
+          .sort((a, b) => (enemy.side === 'left' ? a.x - b.x : b.x - a.x));
 
-        for (const h of nearHeroes) {
-          const cap = this.getHeroBlockCapacity(h);
-          const load = this.getHeroCurrentBlockLoad(h.uid);
-          if (load + enemy.blockWeight <= cap) {
-            enemy.blockedById = h.uid;
-            blocker = h;
-            // 저지된 위치 조정 (함선 외곽 유지)
-            const a = Math.atan2(enemy.y - h.y, enemy.x - h.x);
-            const standDist = Math.max(CONFIG.SPACE.blockStandOff, enemy.radius + 14);
-            enemy.x = h.x + Math.cos(a) * standDist;
-            enemy.y = h.y + Math.sin(a) * standDist;
-            break;
+        for (const h of laneHeroes) {
+          const forwardDx = enemy.side === 'left' ? h.x - enemy.x : enemy.x - h.x;
+          if (forwardDx >= -14 && forwardDx <= 42) {
+            const cap = this.getHeroBlockCapacity(h);
+            const load = this.getHeroCurrentBlockLoad(h.uid);
+            if (load + enemy.blockWeight <= cap) {
+              enemy.blockedById = h.uid;
+              blocker = h;
+              enemy.x = enemy.side === 'left' ? h.x - CONFIG.SPACE.blockStandOff : h.x + CONFIG.SPACE.blockStandOff;
+              break;
+            }
           }
         }
       }
 
-      // 공격 대상 탐색
+      // 공격 대상 탐색 (저지 중이거나 원거리 적의 전방 아군)
       let attackTarget = blocker;
       if (!attackTarget && enemy.range > 60) {
-        const nearHeroes = this.heroes
-          .filter((h) => h.hp > 0 && getDistance(enemy.x, enemy.y, h.x, h.y) <= enemy.range)
-          .sort((a, b) => getDistance(enemy.x, enemy.y, a.x, a.y) - getDistance(enemy.x, enemy.y, b.x, b.y));
-        if (nearHeroes.length > 0) {
-          attackTarget = nearHeroes[0];
+        const sameLaneHeroes = this.heroes
+          .filter((h) => {
+            if (h.hp <= 0 || h.side !== enemy.side || h.lane !== enemy.lane) return false;
+            const forwardDx = enemy.side === 'left' ? h.x - enemy.x : enemy.x - h.x;
+            return forwardDx >= 0 && forwardDx <= enemy.range;
+          })
+          .sort((a, b) => (enemy.side === 'left' ? a.x - b.x : b.x - a.x));
+
+        if (sameLaneHeroes.length > 0) {
+          attackTarget = sameLaneHeroes[0];
+        } else {
+          const nearHeroes = this.heroes
+            .filter((h) => {
+              if (h.hp <= 0 || h.side !== enemy.side) return false;
+              const forwardDx = enemy.side === 'left' ? h.x - enemy.x : enemy.x - h.x;
+              return forwardDx >= 0 && getDistance(enemy.x, enemy.y, h.x, h.y) <= enemy.range;
+            })
+            .sort((a, b) => getDistance(enemy.x, enemy.y, a.x, a.y) - getDistance(enemy.x, enemy.y, b.x, b.y));
+          if (nearHeroes.length > 0) {
+            attackTarget = nearHeroes[0];
+          }
         }
       }
 
@@ -2797,19 +2842,31 @@ class Defenders2Game {
         }
       }
 
-      // 저지되지 않은 해적선은 화면 중앙 행성(0,0)을 향해 직진
+      // 저지되지 않은 해적선은 좌·우 항로를 따라 중앙 행성으로 진군
       if (!blocker && (!attackTarget || (enemy.range > 60 && enemy.attackAnim <= 0))) {
-        const distToPlanet = Math.hypot(enemy.x, enemy.y);
-        const dirAngle = Math.atan2(-enemy.y, -enemy.x);
-        enemy.angle = dirAngle;
-
         const advanceFactor = attackTarget ? 0.52 : 1;
         const moveSpeed = enemy.speed * advanceFactor * (enemy.slowTimer > 0 ? 1 - enemy.slowRatio : 1);
-        enemy.x += Math.cos(dirAngle) * moveSpeed * dt;
-        enemy.y += Math.sin(dirAngle) * moveSpeed * dt;
+        const px = CONFIG.SPACE.planetX;
+        const py = CONFIG.SPACE.planetY;
+
+        const enteringPlanet =
+          (enemy.side === 'left' && enemy.x >= CONFIG.SPACE.leftPlanetEntryX) ||
+          (enemy.side === 'right' && enemy.x <= CONFIG.SPACE.rightPlanetEntryX);
+
+        if (enteringPlanet) {
+          const dirAngle = Math.atan2(py - enemy.y, px - enemy.x);
+          enemy.angle = dirAngle;
+          enemy.x += Math.cos(dirAngle) * moveSpeed * dt;
+          enemy.y += Math.sin(dirAngle) * moveSpeed * dt;
+        } else {
+          const dirX = enemy.side === 'left' ? 1 : -1;
+          enemy.angle = enemy.side === 'left' ? 0 : Math.PI;
+          enemy.x += dirX * moveSpeed * dt;
+        }
 
         // 중앙 행성 대기권/쉴드 충돌 판정
-        if (distToPlanet <= CONFIG.SPACE.planetRadius + enemy.radius * 0.55) {
+        const distToPlanet = getDistance(enemy.x, enemy.y, px, py);
+        if (distToPlanet <= CONFIG.SPACE.planetRadius + enemy.radius * 0.45) {
           const isInvincible = this.potionBuffs.invincibleTimer > 0;
           enemy.hp = 0;
           enemy.breached = true;
@@ -2883,12 +2940,11 @@ class Defenders2Game {
         duration: 0.55,
         elapsed: 0
       });
-      for (const summonType of scfg.summonList || []) {
-        const offsetAngle = Math.random() * Math.PI * 2;
-        this.spawnNextEnemy(summonType, null, {
-          x: boss.x + Math.cos(offsetAngle) * 34,
-          y: boss.y + Math.sin(offsetAngle) * 34
-        });
+      for (let i = 0; i < (scfg.summonList || []).length; i++) {
+        const summonType = scfg.summonList[i];
+        const lane = (boss.lane + i) % CONFIG.SPACE.lanes;
+        const offsetX = boss.side === 'left' ? -28 : 28;
+        this.spawnNextEnemy(summonType, boss.side, lane, clamp(boss.x + offsetX, 36, CONFIG.SPACE.width - 36));
       }
       this.addFloatingText(boss.x, boss.y - 36, '👻 함재기 사출!', '#c084fc');
     } else if (scfg.skillType === 'solarNova' || scfg.skillType === 'gravityBeam') {
@@ -3316,10 +3372,10 @@ class Defenders2Game {
       }
       this.effects.push({
         type: 'shockwave',
-        x: 0,
-        y: 0,
+        x: CONFIG.SPACE.planetX,
+        y: CONFIG.SPACE.planetY,
         radius: 30,
-        maxRadius: 420,
+        maxRadius: 680,
         color: '#38bdf8',
         alpha: 0.9,
         duration: 0.65,
@@ -3449,7 +3505,7 @@ class Defenders2Game {
       potions: { ...this.potions },
       totalKills: this.totalKills,
       totalGoldEarned: this.totalGoldEarned,
-      heroes: this.heroes.map((h) => ({ type: h.type, nodeId: h.nodeId, hpRatio: h.hp / Math.max(1, h.maxHp) }))
+      heroes: this.heroes.map((h) => ({ type: h.type, slotId: h.slotId, hpRatio: h.hp / Math.max(1, h.maxHp) }))
     };
     this.bookmarks[slotIdx] = snapshot;
     this.saveBookmarksToStorage();
@@ -3487,9 +3543,9 @@ class Defenders2Game {
     this.skillCooldowns = { '1': 0, '2': 0, '3': 0, '4': 0 };
 
     for (const hs of bm.heroes || []) {
-      const node = ORBIT_NODES[hs.nodeId];
+      const slot = GRID_SLOTS[hs.slotId];
       const cfg = CONFIG.HEROES[hs.type];
-      if (!node || !cfg) continue;
+      if (!slot || !cfg) continue;
       const base = this.computeHeroBaseStats(hs.type);
       this.heroes.push({
         uid: this.nextEntityId++,
@@ -3497,11 +3553,13 @@ class Defenders2Game {
         name: cfg.name,
         emoji: cfg.emoji,
         color: cfg.color,
-        nodeId: hs.nodeId,
-        ring: node.ring,
-        x: node.x,
-        y: node.y,
-        angle: node.angle,
+        slotId: hs.slotId,
+        side: slot.side,
+        lane: slot.lane,
+        col: slot.col,
+        x: slot.x,
+        y: slot.y,
+        angle: slot.side === 'left' ? Math.PI : 0,
         maxHp: base.maxHp,
         hp: Math.max(1, Math.round(base.maxHp * (hs.hpRatio || 1))),
         atk: base.atk,
@@ -3621,7 +3679,7 @@ class Defenders2Game {
     if (!this.hasStartedBattle) {
       this.hasStartedBattle = true;
       this.paused = false;
-      this.showToast('🪐 에테리아 행성 궤도 방어 개시! 사방에서 접근하는 해적선을 막으세요!');
+      this.showToast('🪐 에테리아 행성 방어 개시! 좌·우에서 침공하는 해적 함대를 막으세요!');
     } else {
       this.paused = this.pausedBeforeMenu;
     }
@@ -3646,11 +3704,11 @@ class Defenders2Game {
         </div>
         <div class="info-two-col">
           <div class="info-panel">
-            <h4>🛰️ 360° 궤도 방어 핵심 전술</h4>
+            <h4>🛰️ 좌·우 양면 방어 핵심 전술</h4>
             <ul class="info-list">
-              <li><strong>외부 궤도 (12거점)</strong>: 이지스함·강습함을 배치해 사방에서 다가오는 해적선을 중력 견인 빔으로 포박하세요.</li>
-              <li><strong>내부 궤도 (6거점)</strong>: 레일건함·수리함을 배치하면 360도 전방위 화력 지원과 함대 수리가 가능합니다.</li>
-              <li><strong>스마트 자동 배치</strong>: 하단 함선 카드를 <strong>더블클릭</strong>하면 현재 해적이 가장 몰리는 방향에 즉시 배치됩니다.</li>
+              <li><strong>좌·우 외곽 전열 (각 2열)</strong>: 이지스함·강습함을 배치해 좌·우 항로로 몰려오는 해적선을 중력 견인 빔으로 포박하세요.</li>
+              <li><strong>행성 인접 후열 (각 1열)</strong>: 레일건함·수리함을 배치하면 안전한 위치에서 장거리 저격과 함대 수리가 가능합니다.</li>
+              <li><strong>스마트 자동 배치</strong>: 하단 함선 카드를 <strong>더블클릭</strong>하면 좌·우 중 해적 위협이 큰 방향에 즉시 배치됩니다.</li>
               <li><strong>함선 회수</strong>: 우클릭 또는 [회수 모드]로 함선을 철수시켜 배치 에너지 50%를 회수할 수 있습니다.</li>
             </ul>
           </div>
@@ -3998,39 +4056,47 @@ class Defenders2Game {
 
   /**
    * ============================================================================
-   * 360도 우주 전장 렌더링 (심우주 배경 · 에테리아 행성 · 2중 궤도 · 함선 · 해적)
+   * 좌·우 양면 우주 전장 렌더링 (심우주 · 워프 게이트 · 좌/우 3x3 그리드 · 중앙 행성)
    * ============================================================================
    */
   render() {
     if (!this.viewW || !this.viewH) this.handleViewportScale();
     const ctx = this.ctx;
+    const { width, height, lanes, laneTopY, laneHeight, planetX, planetY, leftGridStartX, rightGridStartX, colWidth } =
+      CONFIG.SPACE;
     const vw = this.viewW;
     const vh = this.viewH;
     const dpr = this.dpr || 1;
-    const sc = this.worldScale;
+    const sx = vw / width;
+    const sy = vh / height;
+    const uScale = clamp(Math.min(sx * 1.5, sy * 0.96), 0.5, 1.05);
     const nowSec = performance.now() * 0.001;
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, vw, vh);
 
+    const shakeX = this.screenShake > 0 ? (Math.random() - 0.5) * this.screenShake : 0;
+    const shakeY = this.screenShake > 0 ? (Math.random() - 0.5) * this.screenShake : 0;
+    ctx.save();
+    ctx.translate(shakeX, shakeY);
+
     // 1. 딥 스페이스 배경 & 성운(Nebula)
-    const bgGrad = ctx.createRadialGradient(vw * 0.5, vh * 0.5, 30, vw * 0.5, vh * 0.5, Math.max(vw, vh) * 0.72);
-    bgGrad.addColorStop(0, '#0c1633');
-    bgGrad.addColorStop(0.45, '#070d20');
+    const bgGrad = ctx.createRadialGradient(vw * 0.5, vh * 0.5, 25, vw * 0.5, vh * 0.5, Math.max(vw, vh) * 0.72);
+    bgGrad.addColorStop(0, '#0d1838');
+    bgGrad.addColorStop(0.5, '#070d20');
     bgGrad.addColorStop(1, '#03050d');
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, vw, vh);
 
-    // 성운 구름 2개
-    const neb1 = ctx.createRadialGradient(vw * 0.2, vh * 0.25, 10, vw * 0.2, vh * 0.25, vw * 0.32);
-    neb1.addColorStop(0, 'rgba(99, 102, 241, 0.14)');
-    neb1.addColorStop(1, 'rgba(99, 102, 241, 0)');
+    const neb1 = ctx.createRadialGradient(vw * 0.16, vh * 0.3, 10, vw * 0.16, vh * 0.3, vw * 0.28);
+    neb1.addColorStop(0, 'rgba(139, 92, 246, 0.16)');
+    neb1.addColorStop(1, 'rgba(139, 92, 246, 0)');
     ctx.fillStyle = neb1;
     ctx.fillRect(0, 0, vw, vh);
 
-    const neb2 = ctx.createRadialGradient(vw * 0.82, vh * 0.72, 10, vw * 0.82, vh * 0.72, vw * 0.3);
-    neb2.addColorStop(0, 'rgba(14, 165, 233, 0.13)');
-    neb2.addColorStop(1, 'rgba(14, 165, 233, 0)');
+    const neb2 = ctx.createRadialGradient(vw * 0.84, vh * 0.7, 10, vw * 0.84, vh * 0.7, vw * 0.28);
+    neb2.addColorStop(0, 'rgba(244, 63, 94, 0.14)');
+    neb2.addColorStop(1, 'rgba(244, 63, 94, 0)');
     ctx.fillStyle = neb2;
     ctx.fillRect(0, 0, vw, vh);
 
@@ -4047,82 +4113,94 @@ class Defenders2Game {
 
     // 유성
     for (const st of this.shootingStars) {
-      const p1 = this.worldToScreen(st.x, st.y);
-      const p2 = this.worldToScreen(st.x - st.vx * 0.08, st.y - st.vy * 0.08);
       ctx.strokeStyle = `rgba(186, 230, 253, ${clamp(st.life, 0, 1) * 0.6})`;
       ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.moveTo(p1.x, p1.y);
-      ctx.lineTo(p2.x, p2.y);
+      ctx.moveTo(st.x * sx, st.y * sy);
+      ctx.lineTo((st.x - st.vx * 0.08) * sx, (st.y - st.vy * 0.08) * sy);
       ctx.stroke();
     }
 
-    // 월드 좌표 변환 적용 (행성 중심 0,0 + 미세 피격 흔들림)
-    const shakeX = this.screenShake > 0 ? (Math.random() - 0.5) * this.screenShake : 0;
-    const shakeY = this.screenShake > 0 ? (Math.random() - 0.5) * this.screenShake : 0;
-    ctx.save();
-    ctx.translate(vw * 0.5 + shakeX, vh * 0.5 + shakeY);
-    ctx.scale(sc, sc);
+    // 2. 좌·우 3개 우주 항로(트랙 밴드 및 유도선)
+    const vLaneTop = laneTopY * sy;
+    const vLaneH = laneHeight * sy;
+    for (let r = 0; r < lanes; r++) {
+      const y = vLaneTop + r * vLaneH;
+      const padY = Math.max(2, 4 * sy);
+      ctx.fillStyle = r % 2 === 0 ? 'rgba(30, 58, 138, 0.13)' : 'rgba(15, 23, 42, 0.22)';
+      ctx.fillRect(0, y + padY, vw, vLaneH - padY * 2);
 
-    // 2. 2중 궤도 링 가이드 (내부: 원딜·지원 / 외부: 방벽·근접)
-    ctx.setLineDash([6, 7]);
-    ctx.lineWidth = 1.3;
-    ctx.strokeStyle = 'rgba(74, 222, 128, 0.24)';
-    ctx.beginPath();
-    ctx.arc(0, 0, CONFIG.SPACE.innerRingRadius, 0, Math.PI * 2);
-    ctx.stroke();
+      // 항로 중앙 유도선
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.14)';
+      ctx.setLineDash([7, 7]);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(36 * sx, y + vLaneH * 0.5);
+      ctx.lineTo(vw - 36 * sx, y + vLaneH * 0.5);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
 
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.28)';
-    ctx.beginPath();
-    ctx.arc(0, 0, CONFIG.SPACE.outerRingRadius, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
+    // 3. 좌측(3x3) · 우측(3x3) 대칭 방어 배치 타일 (총 18칸)
+    for (const slot of GRID_SLOTS) {
+      const tx = slot.rectX * sx;
+      const ty = slot.rectY * sy;
+      const tw = slot.rectW * sx;
+      const th = slot.rectH * sy;
+      const padX = Math.max(2, 4 * sx);
+      const padY = Math.max(2, 6 * sy);
+      const occupied = Boolean(this.getHeroAtSlot(slot.id));
+      const isHover = this.hoverSlotId === slot.id;
 
-    // 3. 18개 궤도 거점(도킹 노드) 렌더링
-    for (const node of ORBIT_NODES) {
-      const occupied = Boolean(this.getHeroAtNode(node.id));
-      const isHover = this.hoverNodeId === node.id;
+      if (this.retreatMode && occupied) {
+        ctx.fillStyle = isHover ? 'rgba(239, 68, 68, 0.36)' : 'rgba(239, 68, 68, 0.18)';
+        ctx.fillRect(tx + padX, ty + padY, tw - padX * 2, th - padY * 2);
+      } else if (isHover && !occupied && this.selectedHeroId) {
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.26)';
+        ctx.fillRect(tx + padX, ty + padY, tw - padX * 2, th - padY * 2);
 
-      if (isHover && !occupied && !this.retreatMode && this.selectedHeroId) {
         const previewStats = this.computeHeroBaseStats(this.selectedHeroId);
         ctx.beginPath();
-        ctx.arc(node.x, node.y, previewStats.range, 0, Math.PI * 2);
+        ctx.ellipse(slot.x * sx, slot.y * sy, previewStats.range * sx, previewStats.range * sy, 0, 0, Math.PI * 2);
         ctx.fillStyle = 'rgba(56, 189, 248, 0.08)';
         ctx.fill();
         ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
         ctx.lineWidth = 1.4;
         ctx.stroke();
+      } else if (this.selectedHeroId && !occupied) {
+        ctx.fillStyle = slot.isFrontline ? 'rgba(56, 189, 248, 0.07)' : 'rgba(74, 222, 128, 0.06)';
+        ctx.fillRect(tx + padX, ty + padY, tw - padX * 2, th - padY * 2);
       }
 
-      ctx.beginPath();
-      ctx.arc(node.x, node.y, isHover ? 16 : 13, 0, Math.PI * 2);
-      if (this.retreatMode && occupied) {
-        ctx.fillStyle = isHover ? 'rgba(239, 68, 68, 0.42)' : 'rgba(239, 68, 68, 0.2)';
-        ctx.strokeStyle = '#f87171';
-      } else if (isHover && !occupied) {
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.34)';
-        ctx.strokeStyle = '#7dd3fc';
-      } else if (!occupied) {
-        ctx.fillStyle = node.ring === 0 ? 'rgba(74, 222, 128, 0.08)' : 'rgba(56, 189, 248, 0.09)';
-        ctx.strokeStyle = node.ring === 0 ? 'rgba(74, 222, 128, 0.38)' : 'rgba(56, 189, 248, 0.4)';
-      } else {
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
-      }
-      ctx.lineWidth = isHover ? 2 : 1.2;
-      ctx.fill();
-      ctx.stroke();
-
-      if (!occupied) {
-        ctx.fillStyle = node.ring === 0 ? 'rgba(134, 239, 172, 0.65)' : 'rgba(125, 211, 252, 0.65)';
-        ctx.beginPath();
-        ctx.arc(node.x, node.y, 2.5, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      ctx.strokeStyle =
+        this.retreatMode && occupied
+          ? '#f87171'
+          : isHover
+            ? '#7dd3fc'
+            : slot.isFrontline
+              ? 'rgba(56, 189, 248, 0.32)'
+              : 'rgba(74, 222, 128, 0.28)';
+      ctx.lineWidth = isHover ? 1.8 : 1;
+      ctx.strokeRect(tx + padX, ty + padY, tw - padX * 2, th - padY * 2);
     }
 
-    // 4. 중앙 수호 행성 「에테리아」 렌더링
-    this.renderPlanet(ctx, nowSec);
+    // 구역 안내 라벨 (좌/우 대칭 표시)
+    const compactLabel = vw < 680;
+    const labelFontPx = Math.max(9, Math.round(11 * uScale));
+    ctx.font = `bold ${labelFontPx}px "Malgun Gothic", sans-serif`;
+    ctx.textAlign = 'center';
+    const labelY = Math.max(14, vLaneTop - 8);
+    ctx.fillStyle = 'rgba(125, 211, 252, 0.72)';
+    ctx.fillText(compactLabel ? '◀ 좌 전열' : '◀ 좌측 전열 (탱·근딜)', (leftGridStartX + colWidth) * sx, labelY);
+    ctx.fillText(compactLabel ? '우 전열 ▶' : '우측 전열 (탱·근딜) ▶', (rightGridStartX + colWidth * 2) * sx, labelY);
+    ctx.fillStyle = 'rgba(134, 239, 172, 0.72)';
+    ctx.fillText(compactLabel ? '후열' : '좌 후열', (leftGridStartX + colWidth * 2.5) * sx, labelY);
+    ctx.fillText(compactLabel ? '후열' : '우 후열', (rightGridStartX + colWidth * 0.5) * sx, labelY);
+
+    // 4. 좌·우 해적 워프 게이트 & 중앙 수호 행성 「에테리아」
+    this.renderWarpGate(ctx, 30 * sx, planetY * sy, uScale, nowSec, 'left');
+    this.renderWarpGate(ctx, vw - 30 * sx, planetY * sy, uScale, nowSec, 'right');
+    this.renderPlanet(ctx, planetX * sx, planetY * sy, uScale, nowSec);
 
     // 5. 중력 견인 빔 (저지 중인 아군 함선 <-> 해적선 연결)
     for (const enemy of this.enemies) {
@@ -4130,12 +4208,12 @@ class Defenders2Game {
       const blocker = this.heroes.find((h) => h.uid === enemy.blockedById);
       if (!blocker) continue;
       ctx.save();
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.58)';
-      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.62)';
+      ctx.lineWidth = Math.max(1.5, 2.4 * uScale);
       ctx.setLineDash([4, 4]);
       ctx.beginPath();
-      ctx.moveTo(blocker.x, blocker.y);
-      ctx.lineTo(enemy.x, enemy.y);
+      ctx.moveTo(blocker.x * sx, blocker.y * sy);
+      ctx.lineTo(enemy.x * sx, enemy.y * sy);
       ctx.stroke();
       ctx.restore();
     }
@@ -4146,23 +4224,23 @@ class Defenders2Game {
       ctx.save();
       ctx.globalAlpha = clamp(alpha, 0, 1);
       ctx.strokeStyle = b.color;
-      ctx.lineWidth = b.width;
+      ctx.lineWidth = Math.max(1.4, b.width * uScale);
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(b.x1, b.y1);
-      ctx.lineTo(b.x2, b.y2);
+      ctx.moveTo(b.x1 * sx, b.y1 * sy);
+      ctx.lineTo(b.x2 * sx, b.y2 * sy);
       ctx.stroke();
       ctx.restore();
     }
 
     // 7. 아군 방어 함선 렌더링
     for (const hero of this.heroes) {
-      this.renderHero(ctx, hero, nowSec);
+      this.renderHero(ctx, hero, sx, sy, uScale, nowSec);
     }
 
     // 8. 해적 우주선 & 보스 기함 렌더링
     for (const enemy of this.enemies) {
-      this.renderEnemy(ctx, enemy, nowSec);
+      this.renderEnemy(ctx, enemy, sx, sy, uScale, nowSec);
     }
 
     // 9. 투사체 렌더링
@@ -4170,9 +4248,9 @@ class Defenders2Game {
       ctx.save();
       ctx.fillStyle = p.color;
       ctx.shadowColor = p.color;
-      ctx.shadowBlur = 8;
+      ctx.shadowBlur = 7;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, p.isCrit ? 4.8 : 3.6, 0, Math.PI * 2);
+      ctx.arc(p.x * sx, p.y * sy, Math.max(2.6, (p.isCrit ? 4.8 : 3.6) * uScale), 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
@@ -4182,7 +4260,7 @@ class Defenders2Game {
       ctx.globalAlpha = clamp(pt.life / pt.maxLife, 0, 1);
       ctx.fillStyle = pt.color;
       ctx.beginPath();
-      ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+      ctx.arc(pt.x * sx, pt.y * sy, Math.max(1.5, pt.size * uScale), 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.globalAlpha = 1;
@@ -4195,18 +4273,21 @@ class Defenders2Game {
       if (ef.type === 'ring' || ef.type === 'shockwave') {
         const r = ef.radius + (ef.maxRadius - ef.radius) * t;
         ctx.strokeStyle = ef.color;
-        ctx.lineWidth = ef.type === 'shockwave' ? 4 * (1 - t) + 1 : 2.2;
+        ctx.lineWidth = (ef.type === 'shockwave' ? 4 * (1 - t) + 1 : 2.2) * uScale;
         ctx.beginPath();
-        ctx.arc(ef.x, ef.y, r, 0, Math.PI * 2);
+        ctx.ellipse(ef.x * sx, ef.y * sy, r * sx, r * sy, 0, 0, Math.PI * 2);
         ctx.stroke();
       } else if (ef.type === 'slash') {
+        const d = 13 * uScale;
+        const ex = ef.x * sx;
+        const ey = ef.y * sy;
         ctx.strokeStyle = ef.color;
-        ctx.lineWidth = 3;
+        ctx.lineWidth = 2.6 * uScale;
         ctx.beginPath();
-        ctx.moveTo(ef.x - 14, ef.y - 12);
-        ctx.lineTo(ef.x + 14, ef.y + 12);
-        ctx.moveTo(ef.x + 12, ef.y - 12);
-        ctx.lineTo(ef.x - 12, ef.y + 12);
+        ctx.moveTo(ex - d, ey - d);
+        ctx.lineTo(ex + d, ey + d);
+        ctx.moveTo(ex + d, ey - d);
+        ctx.lineTo(ex - d, ey + d);
         ctx.stroke();
       }
       ctx.restore();
@@ -4215,14 +4296,15 @@ class Defenders2Game {
     // 11. 플로팅 텍스트
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+    const floatFontPx = Math.max(10, Math.round(12 * uScale));
+    ctx.font = `bold ${floatFontPx}px "Malgun Gothic", sans-serif`;
     for (const ft of this.floatingTexts) {
       const alpha = 1 - ft.elapsed / ft.duration;
       ctx.globalAlpha = clamp(alpha, 0, 1);
-      ctx.font = 'bold 12px "Malgun Gothic", sans-serif';
       ctx.fillStyle = '#020617';
-      ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+      ctx.fillText(ft.text, ft.x * sx + 1, ft.y * sy + 1);
       ctx.fillStyle = ft.color;
-      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.fillText(ft.text, ft.x * sx, ft.y * sy);
     }
     ctx.globalAlpha = 1;
 
@@ -4232,18 +4314,50 @@ class Defenders2Game {
     this.renderBossBanner(ctx, vw);
   }
 
-  renderPlanet(ctx, nowSec) {
-    const R = CONFIG.SPACE.planetRadius;
+  renderWarpGate(ctx, x, y, uScale, nowSec, side) {
+    const rx = Math.max(10, 18 * uScale);
+    const ry = Math.max(58, 125 * uScale);
+    const pulse = 0.5 + 0.5 * Math.sin(nowSec * 4 + (side === 'left' ? 0 : Math.PI));
+
+    ctx.save();
+    ctx.translate(x, y);
+    const grad = ctx.createRadialGradient(0, 0, 4, 0, 0, ry * 0.9);
+    grad.addColorStop(0, 'rgba(244, 63, 94, 0.42)');
+    grad.addColorStop(0.55, 'rgba(139, 92, 246, 0.24)');
+    grad.addColorStop(1, 'rgba(139, 92, 246, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx * 1.9, ry * 1.1, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = `rgba(244, 63, 94, ${0.45 + pulse * 0.35})`;
+    ctx.lineWidth = Math.max(1.4, 2.2 * uScale);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.font = `bold ${Math.max(8, Math.round(10 * uScale))}px "Malgun Gothic", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fda4af';
+    ctx.fillText('해적 워프', 0, -ry - 10 * uScale);
+    ctx.restore();
+  }
+
+  renderPlanet(ctx, cx, cy, uScale, nowSec) {
+    const R = CONFIG.SPACE.planetRadius * uScale;
     const hpRatio = clamp(this.baseHp / Math.max(1, this.baseMaxHp), 0, 1);
     const isInvincible = this.potionBuffs.invincibleTimer > 0;
 
+    ctx.save();
+    ctx.translate(cx, cy);
+
     // 외곽 대기권 글로우
-    const glow = ctx.createRadialGradient(0, 0, R * 0.78, 0, 0, R * 1.48);
-    glow.addColorStop(0, isInvincible ? 'rgba(250, 204, 21, 0.42)' : 'rgba(56, 189, 248, 0.34)');
+    const glow = ctx.createRadialGradient(0, 0, R * 0.78, 0, 0, R * 1.5);
+    glow.addColorStop(0, isInvincible ? 'rgba(250, 204, 21, 0.45)' : 'rgba(56, 189, 248, 0.36)');
     glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(0, 0, R * 1.48, 0, Math.PI * 2);
+    ctx.arc(0, 0, R * 1.5, 0, Math.PI * 2);
     ctx.fill();
 
     // 행성 본체 클리핑
@@ -4252,7 +4366,6 @@ class Defenders2Game {
     ctx.arc(0, 0, R, 0, Math.PI * 2);
     ctx.clip();
 
-    // 푸른 해양 그라디언트
     const seaGrad = ctx.createRadialGradient(-R * 0.35, -R * 0.35, R * 0.12, 0, 0, R * 1.05);
     seaGrad.addColorStop(0, '#38bdf8');
     seaGrad.addColorStop(0.55, '#0284c7');
@@ -4261,36 +4374,36 @@ class Defenders2Game {
     ctx.fillRect(-R, -R, R * 2, R * 2);
 
     // 천천히 자전하는 녹지 대륙 패턴
-    const shift = ((nowSec * 8) % (R * 2.4)) - R * 1.2;
+    const shift = ((nowSec * 9 * uScale) % (R * 2.4)) - R * 1.2;
     ctx.fillStyle = '#22c55e';
     ctx.globalAlpha = 0.72;
     for (const off of [shift, shift - R * 2.4, shift + R * 2.4]) {
       ctx.beginPath();
-      ctx.ellipse(off - 14, -14, 24, 14, 0.3, 0, Math.PI * 2);
+      ctx.ellipse(off - R * 0.25, -R * 0.25, R * 0.42, R * 0.24, 0.3, 0, Math.PI * 2);
       ctx.fill();
       ctx.beginPath();
-      ctx.ellipse(off + 24, 18, 28, 15, -0.25, 0, Math.PI * 2);
+      ctx.ellipse(off + R * 0.42, R * 0.32, R * 0.48, R * 0.26, -0.25, 0, Math.PI * 2);
       ctx.fill();
       ctx.beginPath();
-      ctx.ellipse(off - 32, 22, 16, 10, 0.15, 0, Math.PI * 2);
+      ctx.ellipse(off - R * 0.55, R * 0.38, R * 0.28, R * 0.18, 0.15, 0, Math.PI * 2);
       ctx.fill();
     }
 
     // 구름 띠
-    const cShift = ((nowSec * 13) % (R * 2.6)) - R * 1.3;
+    const cShift = ((nowSec * 14 * uScale) % (R * 2.6)) - R * 1.3;
     ctx.fillStyle = '#e0f2fe';
     ctx.globalAlpha = 0.32;
     for (const off of [cShift, cShift - R * 2.6, cShift + R * 2.6]) {
       ctx.beginPath();
-      ctx.ellipse(off, -24, 26, 5.5, -0.1, 0, Math.PI * 2);
+      ctx.ellipse(off, -R * 0.42, R * 0.45, R * 0.1, -0.1, 0, Math.PI * 2);
       ctx.fill();
       ctx.beginPath();
-      ctx.ellipse(off + 18, 6, 30, 6, 0.12, 0, Math.PI * 2);
+      ctx.ellipse(off + R * 0.3, R * 0.1, R * 0.52, R * 0.11, 0.12, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.globalAlpha = 1;
 
-    // 행성 입체 그림자 (우측 하단 밤 영역)
+    // 행성 입체 그림자
     const shade = ctx.createRadialGradient(-R * 0.4, -R * 0.4, R * 0.5, 0, 0, R * 1.15);
     shade.addColorStop(0, 'rgba(0, 0, 0, 0)');
     shade.addColorStop(0.75, 'rgba(2, 6, 23, 0.32)');
@@ -4298,7 +4411,6 @@ class Defenders2Game {
     ctx.fillStyle = shade;
     ctx.fillRect(-R, -R, R * 2, R * 2);
 
-    // 피격 시 붉은 플래시
     if (this.planetHitFlash > 0) {
       ctx.fillStyle = `rgba(239, 68, 68, ${this.planetHitFlash * 0.45})`;
       ctx.fillRect(-R, -R, R * 2, R * 2);
@@ -4306,36 +4418,38 @@ class Defenders2Game {
 
     ctx.restore();
 
-    // 행성 대기권 테두리
+    // 대기권 테두리
     ctx.strokeStyle = isInvincible ? '#fde047' : '#7dd3fc';
-    ctx.lineWidth = isInvincible ? 3 : 1.8;
+    ctx.lineWidth = Math.max(1.5, (isInvincible ? 3 : 1.8) * uScale);
     ctx.beginPath();
     ctx.arc(0, 0, R, 0, Math.PI * 2);
     ctx.stroke();
 
-    // 외곽 에너지 쉴드 링 (HP 비율만큼 호로 표시)
+    // 외곽 에너지 쉴드 링
     ctx.strokeStyle = isInvincible ? '#facc15' : hpRatio > 0.35 ? '#38bdf8' : '#f43f5e';
-    ctx.lineWidth = 3.2;
+    ctx.lineWidth = Math.max(2, 3.2 * uScale);
     ctx.beginPath();
-    ctx.arc(0, 0, R + 7, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * hpRatio);
+    ctx.arc(0, 0, R + 7 * uScale, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * hpRatio);
     ctx.stroke();
 
     // 행성 라벨
-    ctx.font = 'bold 11px "Malgun Gothic", sans-serif';
+    ctx.font = `bold ${Math.max(9, Math.round(11 * uScale))}px "Malgun Gothic", sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#e0f2fe';
-    ctx.fillText(`에테리아 ${Math.round(hpRatio * 100)}%`, 0, R + 20);
+    ctx.fillText(`에테리아 ${Math.round(hpRatio * 100)}%`, 0, R + 19 * uScale);
+
+    ctx.restore();
   }
 
-  renderHero(ctx, hero, nowSec) {
+  renderHero(ctx, hero, sx, sy, uScale, nowSec) {
     const lv = this.levels[hero.type] || 1;
     const tier = lv >= 75 ? 3 : lv >= 50 ? 2 : lv >= 25 ? 1 : 0;
 
     ctx.save();
-    ctx.translate(hero.x, hero.y);
+    ctx.translate(hero.x * sx, hero.y * sy);
+    ctx.scale(uScale, uScale);
 
-    // 위상 보호막 활성 링
     if (hero.shieldBuffTimer > 0) {
       ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 2.5;
@@ -4349,7 +4463,6 @@ class Defenders2Game {
     drawAllyShipGraphic(ctx, hero.type, tier, nowSec, hero.attackAnim, hero.shieldBuffTimer > 0);
     ctx.restore();
 
-    // 아군 함선 HP 바
     const barW = 34;
     const barH = 4.5;
     const ratio = clamp(hero.hp / Math.max(1, hero.maxHp), 0, 1);
@@ -4358,7 +4471,6 @@ class Defenders2Game {
     ctx.fillStyle = ratio > 0.45 ? '#4ade80' : ratio > 0.2 ? '#facc15' : '#ef4444';
     ctx.fillRect(-barW / 2, -26, barW * ratio, barH);
 
-    // 저지 수 표시 (이지스함 / 강습함)
     if (hero.type === 'aegis' || hero.type === 'striker') {
       const load = this.getHeroCurrentBlockLoad(hero.uid);
       const cap = this.getHeroBlockCapacity(hero);
@@ -4373,16 +4485,16 @@ class Defenders2Game {
     ctx.restore();
   }
 
-  renderEnemy(ctx, enemy, nowSec) {
+  renderEnemy(ctx, enemy, sx, sy, uScale, nowSec) {
     ctx.save();
-    ctx.translate(enemy.x, enemy.y);
+    ctx.translate(enemy.x * sx, enemy.y * sy);
+    ctx.scale(uScale, uScale);
 
     ctx.save();
     ctx.rotate(enemy.angle);
     drawPirateShipGraphic(ctx, enemy.type, enemy.color, enemy.radius, nowSec, enemy.isBoss);
     ctx.restore();
 
-    // 상태이상 표시 (마비 / 감속)
     if (enemy.stunTimer > 0) {
       ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 2;
@@ -4398,7 +4510,6 @@ class Defenders2Game {
       ctx.setLineDash([]);
     }
 
-    // 해적선 HP 바
     const barW = enemy.isBoss ? 56 : 30;
     const barH = enemy.isBoss ? 6 : 4;
     const ratio = clamp(enemy.hp / Math.max(1, enemy.maxHp), 0, 1);

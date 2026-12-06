@@ -1,7 +1,7 @@
 {
   "name": "Defenders 2 - 성간 행성 수호전",
   "short_name": "Defenders 2",
-  "description": "360도 우주 행성 궤도 디펜스 웹앱 (10섹터 100단계 · 해적 우주선 침공 · 함대 진화 · 전술 보급 · 책갈피)",
+  "description": "중앙 행성 좌·우 양면 우주 디펜스 웹앱 (10섹터 100단계 · 해적 우주선 침공 · 함대 진화 · 전술 보급 · 책갈피)",
   "start_url": "./index.html",
   "scope": "./",
   "display": "fullscreen",
