@@ -662,6 +662,40 @@ const CONFIG = {
 const BOOKMARK_STORAGE_KEY = 'defenders2_bookmarks_v2';
 const BOOKMARK_SLOT_COUNT = 3;
 const HERO_ORDER = ['aegis', 'striker', 'railgun', 'repair'];
+const ENEMY_CUSTOM_STORAGE_KEY = 'defenders2_custom_enemies_v1';
+const ENEMY_IMAGE_DB_NAME = 'defenders2_custom_images_db';
+const ENEMY_IMAGE_STORE_NAME = 'enemySprites';
+const ENEMY_IMAGE_FALLBACK_KEY = 'defenders2_custom_enemy_images_v1';
+const ENEMY_IMAGE_EXPORT_SIZE = 256;
+const ENEMY_IMAGE_MAX_RAW_BYTES = 20 * 1024 * 1024;
+
+const ENEMY_VISUAL_OPTIONS = [
+  { id: 'raider', label: '🛸 스카웃 약탈정형' },
+  { id: 'corsair', label: '🚀 커세어 강습함형' },
+  { id: 'sniper_drone', label: '🛰️ 스나이퍼 해적정형' },
+  { id: 'interceptor', label: '✈️ 팬텀 요격기형' },
+  { id: 'dread_hulk', label: '🚢 중장갑 순양함형' },
+  { id: 'jammer_ship', label: '📡 네뷸라 포격함형' },
+  { id: 'rammer', label: '⚡ 버서커 충각함형' },
+  { id: 'iron_frigate', label: '⚓ 아이언클라드 전함형' },
+  { id: 'boss_krag', label: '👑 보스: 아이언 크러셔형' },
+  { id: 'boss_wraith', label: '👑 보스: 레이스 캐리어형' },
+  { id: 'boss_nova', label: '👑 보스: 솔라 노바형' },
+  { id: 'boss_leviathan', label: '👑 보스: 아비스 레비아탄형' },
+  { id: 'boss_emperor', label: '👑 보스: 블랙홀 디스트로이어형' }
+];
+
+const ENEMY_ACCESSORY_OPTIONS = [
+  { id: 'none', label: '없음 (기본 외형)' },
+  { id: 'crown', label: '👑 황금 왕관' },
+  { id: 'horns', label: '😈 악마 뿔' },
+  { id: 'fireAura', label: '🔥 화염 오라' },
+  { id: 'iceAura', label: '❄️ 서리 오라' },
+  { id: 'halo', label: '✨ 황금 후광' }
+];
+
+const DEFAULT_ENEMIES = JSON.parse(JSON.stringify(CONFIG.ENEMIES));
+const DEFAULT_ENEMY_GUIDES = JSON.parse(JSON.stringify(CONFIG.LORE.enemyGuides));
 
 const SHOP_ITEMS = [
   {
@@ -747,6 +781,156 @@ function escapeHtml(value) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+function isValidHexColor(value) {
+  return typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value.trim());
+}
+
+function shadeHex(hex, delta) {
+  if (!isValidHexColor(hex)) return '#64748b';
+  const clean = hex.trim().slice(1);
+  const r = clamp(parseInt(clean.slice(0, 2), 16) + delta, 0, 255);
+  const g = clamp(parseInt(clean.slice(2, 4), 16) + delta, 0, 255);
+  const b = clamp(parseInt(clean.slice(4, 6), 16) + delta, 0, 255);
+  return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
+}
+
+class CustomImageStore {
+  constructor() {
+    this.dbPromise = null;
+  }
+
+  openDb() {
+    if (this.dbPromise) return this.dbPromise;
+    this.dbPromise = new Promise((resolve) => {
+      try {
+        if (!window.indexedDB) {
+          resolve(null);
+          return;
+        }
+        const req = window.indexedDB.open(ENEMY_IMAGE_DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(ENEMY_IMAGE_STORE_NAME)) {
+            db.createObjectStore(ENEMY_IMAGE_STORE_NAME);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch (_) {
+        resolve(null);
+      }
+    });
+    return this.dbPromise;
+  }
+
+  readFallbackMap() {
+    try {
+      if (!window.localStorage) return {};
+      const raw = window.localStorage.getItem(ENEMY_IMAGE_FALLBACK_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  writeFallbackMap(map) {
+    try {
+      if (!window.localStorage) return;
+      if (!map || Object.keys(map).length === 0) {
+        window.localStorage.removeItem(ENEMY_IMAGE_FALLBACK_KEY);
+      } else {
+        window.localStorage.setItem(ENEMY_IMAGE_FALLBACK_KEY, JSON.stringify(map));
+      }
+    } catch (_) {}
+  }
+
+  async getAll() {
+    const db = await this.openDb();
+    if (!db) return this.readFallbackMap();
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(ENEMY_IMAGE_STORE_NAME, 'readonly');
+        const store = tx.objectStore(ENEMY_IMAGE_STORE_NAME);
+        const result = {};
+        const cursorReq = store.openCursor();
+        cursorReq.onsuccess = (e) => {
+          const cursor = e.target.result;
+          if (cursor) {
+            if (typeof cursor.value === 'string') {
+              result[String(cursor.key)] = cursor.value;
+            }
+            cursor.continue();
+          } else {
+            resolve(result);
+          }
+        };
+        cursorReq.onerror = () => resolve(this.readFallbackMap());
+      } catch (_) {
+        resolve(this.readFallbackMap());
+      }
+    });
+  }
+
+  async set(enemyId, dataUrl) {
+    const db = await this.openDb();
+    if (!db) {
+      const map = this.readFallbackMap();
+      map[enemyId] = dataUrl;
+      this.writeFallbackMap(map);
+      return;
+    }
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(ENEMY_IMAGE_STORE_NAME, 'readwrite');
+        tx.objectStore(ENEMY_IMAGE_STORE_NAME).put(dataUrl, enemyId);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      } catch (_) {
+        resolve();
+      }
+    });
+  }
+
+  async remove(enemyId) {
+    const db = await this.openDb();
+    if (!db) {
+      const map = this.readFallbackMap();
+      delete map[enemyId];
+      this.writeFallbackMap(map);
+      return;
+    }
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(ENEMY_IMAGE_STORE_NAME, 'readwrite');
+        tx.objectStore(ENEMY_IMAGE_STORE_NAME).delete(enemyId);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      } catch (_) {
+        resolve();
+      }
+    });
+  }
+
+  async clear() {
+    const db = await this.openDb();
+    if (!db) {
+      this.writeFallbackMap({});
+      return;
+    }
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(ENEMY_IMAGE_STORE_NAME, 'readwrite');
+        tx.objectStore(ENEMY_IMAGE_STORE_NAME).clear();
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      } catch (_) {
+        resolve();
+      }
+    });
+  }
 }
 
 // 좌측 3행×3열(col 0~2) + 우측 3행×3열(col 3~5) 총 18개 대칭 방어 거점 생성
@@ -1529,6 +1713,11 @@ class Defenders2Game {
     this.pausedBeforeBookmark = false;
     this.hasStartedBattle = false;
     this.bookmarks = [null, null, null];
+    this.customEnemies = {};
+    this.customEnemyImageUrls = {};
+    this.customEnemyImages = {};
+    this.imageStore = new CustomImageStore();
+    this.editingEnemyId = null;
     this.sound = new SoundManager();
 
     this.stars = this.createStarfield(160);
@@ -1538,6 +1727,8 @@ class Defenders2Game {
     this.planetAutoCooldown = 0.6;
 
     this.loadBookmarksFromStorage();
+    this.loadCustomEnemies();
+    this.loadCustomEnemyImages();
     this.resetState();
     this.bindEvents();
     this.syncSoundButton();
@@ -1756,6 +1947,7 @@ class Defenders2Game {
     this.dom.menuTabs.addEventListener('click', (e) => {
       const btn = e.target && e.target.closest ? e.target.closest('.menu-tab-btn') : null;
       if (!btn) return;
+      this.editingEnemyId = null;
       this.renderGameMenuTab(btn.dataset.tab || 'story');
     });
 
@@ -1993,6 +2185,9 @@ class Defenders2Game {
     const enemy = {
       uid: this.nextEntityId++,
       type: enemyType,
+      visualType: cfg.visualType || enemyType,
+      accessory: cfg.accessory || 'none',
+      customColor: Boolean(cfg.customColor),
       name: cfg.name,
       emoji: cfg.emoji,
       color: cfg.color,
@@ -2025,7 +2220,11 @@ class Defenders2Game {
       skillInterval: cfg.skillInterval || 0,
       skillTimer: cfg.skillInterval ? cfg.skillInterval * 0.72 : 0,
       skillCfg: cfg,
-      atkScale
+      hpScale,
+      atkScale,
+      goldScale: 1 + wIdx * 0.11,
+      defBonus,
+      speedScale: 1.15
     };
 
     this.enemies.push(enemy);
@@ -3675,6 +3874,7 @@ class Defenders2Game {
   closeGameMenu() {
     if (!this.menuOpen) return;
     this.menuOpen = false;
+    this.editingEnemyId = null;
     this.dom.gameMenuModal.classList.add('hidden');
     if (!this.hasStartedBattle) {
       this.hasStartedBattle = true;
@@ -3796,49 +3996,1586 @@ class Defenders2Game {
         </div>
       `;
     } else if (tab === 'enemies') {
-      const normals = Object.values(CONFIG.ENEMIES).filter((e) => !e.isBoss);
-      const bosses = Object.values(CONFIG.ENEMIES).filter((e) => e.isBoss);
-      const makeCard = (e) => {
-        const g = CONFIG.LORE.enemyGuides[e.id] || { role: '해적선', desc: '' };
-        return `
-          <div class="bestiary-card ${e.isBoss ? 'boss-card' : ''}">
-            <div class="bestiary-portrait"><canvas class="bestiary-canvas" width="68" height="68" data-enemy-portrait="${e.id}"></canvas></div>
-            <div class="bestiary-info">
-              <div class="bestiary-name-row">
-                <span class="bestiary-name">${e.emoji} ${escapeHtml(e.name)}</span>
-                <span class="bestiary-tag">${escapeHtml(g.role)}</span>
-              </div>
-              <div class="guide-stat-chips">
-                <span class="guide-chip">HP ${e.maxHp}</span>
-                <span class="guide-chip">화력 ${e.atk}</span>
-                <span class="guide-chip">속도 ${e.speed}</span>
-                <span class="guide-chip">저지 ${e.blockWeight}</span>
-              </div>
-              <div class="bestiary-desc">${escapeHtml(g.desc)}</div>
+      if (this.editingEnemyId && CONFIG.ENEMIES[this.editingEnemyId]) {
+        container.innerHTML = '';
+        this.renderEnemyEditor(container, this.editingEnemyId);
+        return;
+      }
+
+      container.innerHTML = '';
+      const totalEnemies = Object.keys(CONFIG.ENEMIES).length;
+      const customCount = Object.keys(CONFIG.ENEMIES).filter((id) => this.isEnemyCustomized(id)).length;
+
+      const toolbar = document.createElement('div');
+      toolbar.className = 'bestiary-toolbar';
+      toolbar.innerHTML = `
+        <div class="bestiary-toolbar-note">
+          🛠️ <strong>개별 캐릭터 커스텀 저장: ${customCount} / ${totalEnemies}종</strong> · 투명 PNG 그림으로 저장해 수정한 뒤 불러오면 게임에 즉시 반영됩니다.
+        </div>
+        <div class="bestiary-toolbar-actions">
+          <button type="button" class="mini-action-btn danger-btn" id="resetAllEnemiesBtn">🔄 전체 기본값 초기화</button>
+        </div>
+      `;
+      const resetAllBtn = toolbar.querySelector('#resetAllEnemiesBtn');
+      if (resetAllBtn) {
+        resetAllBtn.addEventListener('click', () => {
+          this.resetAllCustomEnemies();
+          this.renderGameMenuTab('enemies');
+        });
+      }
+      container.appendChild(toolbar);
+
+      const normalTitle = document.createElement('div');
+      normalTitle.className = 'bestiary-section-title';
+      normalTitle.textContent = '☠️ 은하 해적단 일반 함선 도감 (8종)';
+      container.appendChild(normalTitle);
+
+      const normalGrid = document.createElement('div');
+      normalGrid.className = 'bestiary-grid';
+
+      const bossTitle = document.createElement('div');
+      bossTitle.className = 'bestiary-section-title';
+      bossTitle.textContent = '🚨 섹터 대보스 기함 도감 (5종 · 매 5단계 중간보스 · 10단계 대보스)';
+
+      const bossGrid = document.createElement('div');
+      bossGrid.className = 'bestiary-grid';
+
+      for (const enemyCfg of Object.values(CONFIG.ENEMIES)) {
+        const gInfo = CONFIG.LORE.enemyGuides[enemyCfg.id] || { role: '해적선', desc: '' };
+        const isCustom = this.isEnemyCustomized(enemyCfg.id);
+        const hasCustomImg = this.hasCustomEnemyImage(enemyCfg.id);
+        const card = document.createElement('div');
+        card.className = `bestiary-card${enemyCfg.isBoss ? ' boss-card' : ''}${isCustom ? ' custom-modified' : ''}`;
+        const resistBadge =
+          enemyCfg.rangedResist > 0 ? `🛡️원거리저항 ${Math.round(enemyCfg.rangedResist * 100)}%` : '🎯원거리 취약';
+        const customBadgeHtml = hasCustomImg
+          ? '<span class="custom-badge">🖼️ 커스텀 그림</span>'
+          : isCustom
+            ? '<span class="custom-badge">✨ 커스텀</span>'
+            : '';
+
+        card.innerHTML = `
+          <div class="bestiary-portrait">
+            <canvas class="bestiary-canvas" width="68" height="68"></canvas>
+          </div>
+          <div class="bestiary-info">
+            <div class="bestiary-name-row">
+              <span class="bestiary-name">${escapeHtml(enemyCfg.emoji)} ${escapeHtml(enemyCfg.name)}${customBadgeHtml}</span>
+              <span class="bestiary-tag">${escapeHtml(gInfo.role)}</span>
+            </div>
+            <div class="guide-stat-chips">
+              <span class="guide-chip">❤️ HP ${enemyCfg.maxHp}</span>
+              <span class="guide-chip">⚔️ 화력 ${enemyCfg.atk}</span>
+              <span class="guide-chip">🛡️ 방어 ${enemyCfg.def}</span>
+              <span class="guide-chip">🧱 저지 ${enemyCfg.blockWeight}</span>
+              <span class="guide-chip">${resistBadge}</span>
+            </div>
+            <p class="bestiary-desc">${escapeHtml(gInfo.desc)}</p>
+            <div class="bestiary-card-actions">
+              <button type="button" class="mini-action-btn edit-btn" data-action="edit">✏️ 수정 · 그림 적용</button>
+              <button type="button" class="mini-action-btn" data-action="exportPng">🖼️ PNG 저장</button>
+              ${isCustom ? '<button type="button" class="mini-action-btn danger-btn" data-action="reset">↺ 복원</button>' : ''}
             </div>
           </div>
         `;
+
+        const eCanvas = card.querySelector('.bestiary-canvas');
+        this.renderEnemyPortrait(eCanvas, enemyCfg, 68);
+
+        const editBtn = card.querySelector('[data-action="edit"]');
+        if (editBtn) {
+          editBtn.addEventListener('click', () => {
+            this.editingEnemyId = enemyCfg.id;
+            this.renderGameMenuTab('enemies');
+          });
+        }
+        const exportPngBtn = card.querySelector('[data-action="exportPng"]');
+        if (exportPngBtn) {
+          exportPngBtn.addEventListener('click', () => {
+            this.exportEnemyPng(enemyCfg.id, enemyCfg, this.customEnemyImages[enemyCfg.id] || null);
+          });
+        }
+        const resetBtn = card.querySelector('[data-action="reset"]');
+        if (resetBtn) {
+          resetBtn.addEventListener('click', () => {
+            this.resetSingleCustomEnemy(enemyCfg.id);
+            this.renderGameMenuTab('enemies');
+          });
+        }
+
+        if (enemyCfg.isBoss) {
+          bossGrid.appendChild(card);
+        } else {
+          normalGrid.appendChild(card);
+        }
+      }
+
+      container.appendChild(normalGrid);
+      container.appendChild(bossTitle);
+      container.appendChild(bossGrid);
+    }
+  }
+
+  /**
+   * ============================================================================
+   * 해적선 · 보스 개별 커스텀 저장 / 투명 PNG 내보내기·불러오기 / 배경 제거 / 실시간 반영
+   * ============================================================================
+   */
+  hasCustomEnemyImage(enemyId) {
+    return Boolean(this.customEnemyImageUrls && this.customEnemyImageUrls[enemyId]);
+  }
+
+  isEnemyCustomized(enemyId) {
+    return Boolean((this.customEnemies && this.customEnemies[enemyId]) || this.hasCustomEnemyImage(enemyId));
+  }
+
+  decodeImageElement(dataUrl) {
+    return new Promise((resolve) => {
+      if (!dataUrl || typeof Image === 'undefined') {
+        resolve(null);
+        return;
+      }
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = dataUrl;
+    });
+  }
+
+  async loadCustomEnemyImages() {
+    if (!this.imageStore) return;
+    try {
+      const savedMap = await this.imageStore.getAll();
+      let loadedAny = false;
+      for (const [enemyId, dataUrl] of Object.entries(savedMap || {})) {
+        if (!DEFAULT_ENEMIES[enemyId] || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) continue;
+        this.customEnemyImageUrls[enemyId] = dataUrl;
+        const imgEl = await this.decodeImageElement(dataUrl);
+        if (imgEl) {
+          this.customEnemyImages[enemyId] = imgEl;
+          loadedAny = true;
+        }
+      }
+      if (loadedAny && this.menuOpen && this.activeMenuTab === 'enemies' && !this.editingEnemyId) {
+        this.renderGameMenuTab('enemies');
+      }
+    } catch (_) {}
+  }
+
+  async setCustomEnemyImage(enemyId, dataUrl) {
+    if (!DEFAULT_ENEMIES[enemyId]) return;
+    if (!dataUrl) {
+      delete this.customEnemyImageUrls[enemyId];
+      delete this.customEnemyImages[enemyId];
+      if (this.imageStore) await this.imageStore.remove(enemyId);
+      return;
+    }
+    this.customEnemyImageUrls[enemyId] = dataUrl;
+    const imgEl = await this.decodeImageElement(dataUrl);
+    if (imgEl) {
+      this.customEnemyImages[enemyId] = imgEl;
+    }
+    if (this.imageStore) await this.imageStore.set(enemyId, dataUrl);
+  }
+
+  getCustomEnemyImage(enemy) {
+    if (!enemy) return null;
+    if (enemy.overrideImageEl) return enemy.overrideImageEl;
+    const img = this.customEnemyImages && this.customEnemyImages[enemy.type];
+    if (img && img.complete !== false && (img.naturalWidth === undefined || img.naturalWidth > 0)) {
+      return img;
+    }
+    return null;
+  }
+
+  renderEnemyToExportCanvas(enemyId, cfg, customImgEl = null) {
+    const size = ENEMY_IMAGE_EXPORT_SIZE;
+    const offscreen = document.createElement('canvas');
+    offscreen.width = size;
+    offscreen.height = size;
+    const octx = offscreen.getContext('2d');
+    if (!octx) return offscreen;
+
+    octx.clearRect(0, 0, size, size);
+    const def = DEFAULT_ENEMIES[enemyId];
+    const enemyObj = {
+      uid: 3,
+      type: enemyId,
+      visualType: (cfg && cfg.visualType) || enemyId,
+      accessory: (cfg && cfg.accessory) || 'none',
+      color: (cfg && cfg.color) || def.color,
+      customColor: Boolean(cfg && cfg.customColor),
+      radius: (cfg && cfg.radius) || def.radius,
+      isBoss: Boolean(def && def.isBoss),
+      angle: 0,
+      overrideImageEl: customImgEl || null
+    };
+
+    const unitScale = size / 64;
+    octx.save();
+    octx.translate(size * 0.5, size * 0.5);
+    octx.scale(unitScale, unitScale);
+    this.drawEnemyBody(octx, enemyObj, 1.2, true);
+    octx.restore();
+    return offscreen;
+  }
+
+  dataUrlToBlob(dataUrl) {
+    const parts = String(dataUrl).split(',');
+    const mimeMatch = parts[0].match(/:(.*?);/);
+    const mime = mimeMatch ? mimeMatch[1] : 'image/png';
+    const binary = atob(parts[1] || '');
+    const arr = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      arr[i] = binary.charCodeAt(i);
+    }
+    return new Blob([arr], { type: mime });
+  }
+
+  async exportEnemyPng(enemyId, cfg, customImgEl = null) {
+    const def = DEFAULT_ENEMIES[enemyId];
+    if (!def) return { canceled: true };
+    const safeName = String((cfg && cfg.name) || def.name)
+      .replace(/[<>:"/\\|?*\s]+/g, '_')
+      .slice(0, 24);
+    const fileName = `defenders2_${enemyId}_${safeName || enemyId}.png`;
+
+    const canvas = this.renderEnemyToExportCanvas(enemyId, cfg || CONFIG.ENEMIES[enemyId], customImgEl);
+    const dataUrl = canvas.toDataURL('image/png');
+
+    try {
+      if (typeof window.showSaveFilePicker === 'function') {
+        try {
+          const handle = await window.showSaveFilePicker({
+            suggestedName: fileName,
+            types: [
+              {
+                description: '투명 PNG 그림 파일 (*.png)',
+                accept: { 'image/png': ['.png'] }
+              }
+            ]
+          });
+          const writable = await handle.createWritable();
+          await writable.write(this.dataUrlToBlob(dataUrl));
+          await writable.close();
+          this.showToast(`🖼️ 선택한 위치에 그림 파일 저장 완료! (${handle.name || fileName})`);
+          return { canceled: false, filePath: handle.name || fileName };
+        } catch (err) {
+          if (err && err.name === 'AbortError') {
+            this.showToast('그림 파일 저장이 취소되었습니다.');
+            return { canceled: true };
+          }
+        }
+      }
+
+      const blob = this.dataUrlToBlob(dataUrl);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+      this.showToast(`🖼️ 투명 PNG(${ENEMY_IMAGE_EXPORT_SIZE}×${ENEMY_IMAGE_EXPORT_SIZE}) 저장 완료!`);
+      return { canceled: false, filePath: fileName };
+    } catch (_) {
+      this.showToast('⚠️ 그림 파일 저장에 실패했습니다.');
+      return { canceled: false, error: 'export_failed' };
+    }
+  }
+
+  normalizeImageElementToPngDataUrl(img) {
+    const target = ENEMY_IMAGE_EXPORT_SIZE;
+    const origW = Math.max(1, img.naturalWidth || img.width || target);
+    const origH = Math.max(1, img.naturalHeight || img.height || target);
+    const canvas = document.createElement('canvas');
+    canvas.width = target;
+    canvas.height = target;
+    const nctx = canvas.getContext('2d');
+    if (!nctx) return null;
+
+    nctx.clearRect(0, 0, target, target);
+    nctx.imageSmoothingEnabled = true;
+    if ('imageSmoothingQuality' in nctx) {
+      nctx.imageSmoothingQuality = 'high';
+    }
+
+    if (origW === target && origH === target) {
+      nctx.drawImage(img, 0, 0, target, target);
+    } else {
+      const scale = Math.min(target / origW, target / origH);
+      const drawW = Math.max(1, Math.round(origW * scale));
+      const drawH = Math.max(1, Math.round(origH * scale));
+      const dx = Math.round((target - drawW) * 0.5);
+      const dy = Math.round((target - drawH) * 0.5);
+      nctx.drawImage(img, dx, dy, drawW, drawH);
+    }
+
+    return {
+      canvas,
+      dataUrl: canvas.toDataURL('image/png'),
+      origW,
+      origH,
+      resized: origW !== target || origH !== target
+    };
+  }
+
+  hasMeaningfulTransparency(canvas) {
+    try {
+      const ctx = canvas.getContext('2d');
+      if (!ctx || typeof ctx.getImageData !== 'function') return false;
+      const { width, height } = canvas;
+      const data = ctx.getImageData(0, 0, width, height).data;
+      if (!data || data.length < 4) return false;
+      let transparentCount = 0;
+      const total = width * height;
+      for (let i = 3; i < data.length; i += 4) {
+        if (data[i] < 240) transparentCount++;
+      }
+      return transparentCount / total >= 0.04;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  cloneCanvas(srcCanvas) {
+    const out = document.createElement('canvas');
+    out.width = srcCanvas.width;
+    out.height = srcCanvas.height;
+    const octx = out.getContext('2d');
+    if (octx) {
+      octx.clearRect(0, 0, out.width, out.height);
+      octx.drawImage(srcCanvas, 0, 0);
+    }
+    return out;
+  }
+
+  trimAndCenterCanvas(srcCanvas, margin = 10) {
+    const target = ENEMY_IMAGE_EXPORT_SIZE;
+    try {
+      const sctx = srcCanvas.getContext('2d');
+      if (!sctx || typeof sctx.getImageData !== 'function') return this.cloneCanvas(srcCanvas);
+      const w = srcCanvas.width;
+      const h = srcCanvas.height;
+      const data = sctx.getImageData(0, 0, w, h).data;
+      if (!data || data.length < 4) return this.cloneCanvas(srcCanvas);
+
+      let minX = w;
+      let minY = h;
+      let maxX = -1;
+      let maxY = -1;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          if (data[(y * w + x) * 4 + 3] > 18) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+
+      const cropW = maxX - minX + 1;
+      const cropH = maxY - minY + 1;
+      if (maxX < minX || cropW < 6 || cropH < 6) {
+        return this.cloneCanvas(srcCanvas);
+      }
+
+      const out = document.createElement('canvas');
+      out.width = target;
+      out.height = target;
+      const octx = out.getContext('2d');
+      if (!octx) return this.cloneCanvas(srcCanvas);
+
+      octx.clearRect(0, 0, target, target);
+      octx.imageSmoothingEnabled = true;
+      if ('imageSmoothingQuality' in octx) octx.imageSmoothingQuality = 'high';
+
+      const avail = target - margin * 2;
+      const scale = Math.min(avail / cropW, avail / cropH);
+      const drawW = Math.max(1, Math.round(cropW * scale));
+      const drawH = Math.max(1, Math.round(cropH * scale));
+      const dx = Math.round((target - drawW) * 0.5);
+      const dy = Math.round((target - drawH) * 0.5);
+      octx.drawImage(srcCanvas, minX, minY, cropW, cropH, dx, dy, drawW, drawH);
+      return out;
+    } catch (_) {
+      return this.cloneCanvas(srcCanvas);
+    }
+  }
+
+  applyAutoBgRemovalCanvas(srcCanvas, tolerance = 38) {
+    const work = this.cloneCanvas(srcCanvas);
+    try {
+      const ctx = work.getContext('2d');
+      if (!ctx || typeof ctx.getImageData !== 'function') return work;
+      const w = work.width;
+      const h = work.height;
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const data = imgData.data;
+      if (!data || data.length < 4) return work;
+
+      const total = w * h;
+      const tol = clamp(Number(tolerance) || 38, 6, 110);
+      const colorDist = (r1, g1, b1, r2, g2, b2) =>
+        Math.sqrt((r1 - r2) * (r1 - r2) + (g1 - g2) * (g1 - g2) + (b1 - b2) * (b1 - b2));
+
+      const borderIndices = [];
+      for (let x = 0; x < w; x++) {
+        borderIndices.push(x);
+        borderIndices.push((h - 1) * w + x);
+      }
+      for (let y = 1; y < h - 1; y++) {
+        borderIndices.push(y * w);
+        borderIndices.push(y * w + (w - 1));
+      }
+
+      const buckets = new Map();
+      let opaqueBorderCount = 0;
+      for (const pIdx of borderIndices) {
+        const off = pIdx * 4;
+        if (data[off + 3] < 20) continue;
+        opaqueBorderCount++;
+        const key = ((data[off] >> 4) << 8) | ((data[off + 1] >> 4) << 4) | (data[off + 2] >> 4);
+        let b = buckets.get(key);
+        if (!b) {
+          b = { count: 0, r: 0, g: 0, b: 0 };
+          buckets.set(key, b);
+        }
+        b.count++;
+        b.r += data[off];
+        b.g += data[off + 1];
+        b.b += data[off + 2];
+      }
+
+      const palette = [];
+      if (opaqueBorderCount > 0) {
+        const sorted = Array.from(buckets.values()).sort((a, b) => b.count - a.count);
+        for (const item of sorted.slice(0, 4)) {
+          if (palette.length === 0 || item.count / opaqueBorderCount >= 0.08) {
+            palette.push([item.r / item.count, item.g / item.count, item.b / item.count]);
+          }
+        }
+      }
+      for (const cornerIdx of [0, w - 1]) {
+        const off = cornerIdx * 4;
+        if (data[off + 3] >= 20) {
+          const cr = data[off];
+          const cg = data[off + 1];
+          const cb = data[off + 2];
+          if (!palette.some(([pr, pg, pb]) => colorDist(cr, cg, cb, pr, pg, pb) < 22)) {
+            palette.push([cr, cg, cb]);
+          }
+        }
+      }
+      if (palette.length === 0) return work;
+
+      const minPaletteDist = (r, g, b) => {
+        let best = 999;
+        for (let i = 0; i < palette.length; i++) {
+          const d = colorDist(r, g, b, palette[i][0], palette[i][1], palette[i][2]);
+          if (d < best) best = d;
+        }
+        return best;
       };
 
-      container.innerHTML = `
-        <div class="bestiary-section-title">☠️ 은하 해적단 일반 함선 (8종)</div>
-        <div class="bestiary-grid">${normals.map(makeCard).join('')}</div>
-        <div class="bestiary-section-title">🚨 섹터 대보스 기함 (5종)</div>
-        <div class="bestiary-grid">${bosses.map(makeCard).join('')}</div>
-      `;
+      const visited = new Uint8Array(total);
+      const removed = new Uint8Array(total);
+      const queue = new Int32Array(total);
+      let head = 0;
+      let tail = 0;
 
-      container.querySelectorAll('[data-enemy-portrait]').forEach((cv) => {
-        const e = CONFIG.ENEMIES[cv.dataset.enemyPortrait];
-        if (!e) return;
-        const ctx = cv.getContext('2d');
-        ctx.save();
-        ctx.translate(34, 34);
-        const scale = e.isBoss ? 0.72 : 1.15;
-        ctx.scale(scale, scale);
-        drawPirateShipGraphic(ctx, e.id, e.color, e.radius, 1.0, e.isBoss);
-        ctx.restore();
+      for (const pIdx of borderIndices) {
+        if (visited[pIdx]) continue;
+        const off = pIdx * 4;
+        if (data[off + 3] < 20 || minPaletteDist(data[off], data[off + 1], data[off + 2]) <= tol * 1.15) {
+          visited[pIdx] = 1;
+          removed[pIdx] = 1;
+          queue[tail++] = pIdx;
+        }
+      }
+
+      const maxGlobalDist = tol * 1.38;
+      const maxStepDist = Math.max(14, tol * 0.72);
+      let removedCount = tail;
+
+      while (head < tail) {
+        const cur = queue[head++];
+        const cx = cur % w;
+        const cy = (cur - cx) / w;
+        const cOff = cur * 4;
+        const cr = data[cOff];
+        const cg = data[cOff + 1];
+        const cb = data[cOff + 2];
+        const cTransparent = data[cOff + 3] < 20;
+
+        const neighbors = [];
+        if (cx > 0) neighbors.push(cur - 1);
+        if (cx < w - 1) neighbors.push(cur + 1);
+        if (cy > 0) neighbors.push(cur - w);
+        if (cy < h - 1) neighbors.push(cur + w);
+
+        for (let i = 0; i < neighbors.length; i++) {
+          const nxt = neighbors[i];
+          if (visited[nxt]) continue;
+          const nOff = nxt * 4;
+          const na = data[nOff + 3];
+          if (na < 20) {
+            visited[nxt] = 1;
+            removed[nxt] = 1;
+            queue[tail++] = nxt;
+            removedCount++;
+            continue;
+          }
+          const nr = data[nOff];
+          const ng = data[nOff + 1];
+          const nb = data[nOff + 2];
+          const pDist = minPaletteDist(nr, ng, nb);
+          const sDist = cTransparent ? pDist : colorDist(cr, cg, cb, nr, ng, nb);
+          if (pDist <= maxGlobalDist && sDist <= maxStepDist) {
+            visited[nxt] = 1;
+            removed[nxt] = 1;
+            queue[tail++] = nxt;
+            removedCount++;
+          }
+        }
+      }
+
+      if (removedCount >= total * 0.96) {
+        return work;
+      }
+
+      for (let i = 0; i < total; i++) {
+        if (removed[i]) data[i * 4 + 3] = 0;
+      }
+
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const idx = y * w + x;
+          if (removed[idx]) continue;
+          const off = idx * 4;
+          if (data[off + 3] < 20) continue;
+          if (removed[idx - 1] || removed[idx + 1] || removed[idx - w] || removed[idx + w]) {
+            const d = minPaletteDist(data[off], data[off + 1], data[off + 2]);
+            if (d < tol * 1.65) {
+              const factor = clamp((d - tol * 0.55) / Math.max(1, tol * 1.1), 0.12, 0.92);
+              data[off + 3] = Math.round(data[off + 3] * factor);
+            }
+          }
+        }
+      }
+
+      ctx.putImageData(imgData, 0, 0);
+      return this.trimAndCenterCanvas(work, 10);
+    } catch (_) {
+      return work;
+    }
+  }
+
+  applyMagicWandAtCanvas(workCanvas, px, py, tolerance = 42) {
+    try {
+      const ctx = workCanvas.getContext('2d');
+      if (!ctx || typeof ctx.getImageData !== 'function') return { erased: 0 };
+      const w = workCanvas.width;
+      const h = workCanvas.height;
+      const sx = clamp(Math.floor(px), 0, w - 1);
+      const sy = clamp(Math.floor(py), 0, h - 1);
+
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const data = imgData.data;
+      if (!data || data.length < 4) return { erased: 0 };
+
+      const startIdx = sy * w + sx;
+      const sOff = startIdx * 4;
+      if (data[sOff + 3] < 18) return { erased: 0 };
+
+      const sr = data[sOff];
+      const sg = data[sOff + 1];
+      const sb = data[sOff + 2];
+      const tol = clamp(Number(tolerance) || 42, 8, 120);
+      const stepTol = Math.max(16, tol * 0.85);
+      const colorDist = (r1, g1, b1, r2, g2, b2) =>
+        Math.sqrt((r1 - r2) * (r1 - r2) + (g1 - g2) * (g1 - g2) + (b1 - b2) * (b1 - b2));
+
+      const total = w * h;
+      const visited = new Uint8Array(total);
+      const removed = new Uint8Array(total);
+      const queue = new Int32Array(total);
+      let head = 0;
+      let tail = 0;
+
+      visited[startIdx] = 1;
+      removed[startIdx] = 1;
+      queue[tail++] = startIdx;
+
+      while (head < tail) {
+        const cur = queue[head++];
+        const cx = cur % w;
+        const cy = (cur - cx) / w;
+        const cOff = cur * 4;
+        const cr = data[cOff];
+        const cg = data[cOff + 1];
+        const cb = data[cOff + 2];
+
+        const neighbors = [];
+        if (cx > 0) neighbors.push(cur - 1);
+        if (cx < w - 1) neighbors.push(cur + 1);
+        if (cy > 0) neighbors.push(cur - w);
+        if (cy < h - 1) neighbors.push(cur + w);
+
+        for (let i = 0; i < neighbors.length; i++) {
+          const nxt = neighbors[i];
+          if (visited[nxt]) continue;
+          const nOff = nxt * 4;
+          if (data[nOff + 3] < 18) continue;
+          const nr = data[nOff];
+          const ng = data[nOff + 1];
+          const nb = data[nOff + 2];
+          if (colorDist(sr, sg, sb, nr, ng, nb) <= tol && colorDist(cr, cg, cb, nr, ng, nb) <= stepTol) {
+            visited[nxt] = 1;
+            removed[nxt] = 1;
+            queue[tail++] = nxt;
+          }
+        }
+      }
+
+      for (let i = 0; i < total; i++) {
+        if (removed[i]) data[i * 4 + 3] = 0;
+      }
+
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const idx = y * w + x;
+          if (removed[idx]) continue;
+          const off = idx * 4;
+          if (data[off + 3] < 18) continue;
+          if (removed[idx - 1] || removed[idx + 1] || removed[idx - w] || removed[idx + w]) {
+            const d = colorDist(sr, sg, sb, data[off], data[off + 1], data[off + 2]);
+            if (d < tol * 1.45) {
+              data[off + 3] = Math.round(data[off + 3] * 0.45);
+            }
+          }
+        }
+      }
+
+      ctx.putImageData(imgData, 0, 0);
+      return { erased: tail };
+    } catch (_) {
+      return { erased: 0 };
+    }
+  }
+
+  applyCircleTokenCanvas(srcCanvas, borderColor = '#38bdf8') {
+    const size = ENEMY_IMAGE_EXPORT_SIZE;
+    const out = document.createElement('canvas');
+    out.width = size;
+    out.height = size;
+    const ctx = out.getContext('2d');
+    if (!ctx) return out;
+
+    const cx = size * 0.5;
+    const cy = size * 0.5;
+    const radius = size * 0.43;
+
+    const trimmed = this.trimAndCenterCanvas(srcCanvas, 0);
+
+    ctx.clearRect(0, 0, size, size);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.closePath();
+    ctx.clip();
+
+    ctx.fillStyle = '#0a1224';
+    ctx.fillRect(0, 0, size, size);
+    ctx.imageSmoothingEnabled = true;
+    if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
+    const pad = size * 0.06;
+    ctx.drawImage(trimmed, pad, pad, size - pad * 2, size - pad * 2);
+    ctx.restore();
+
+    ctx.save();
+    ctx.strokeStyle = '#060a16';
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius + 1, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = isValidHexColor(borderColor) ? borderColor : '#38bdf8';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius + 1, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius - 3, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    return out;
+  }
+
+  async loadAiBgRemoverModule() {
+    if (this._aiBgRemoverFn) return this._aiBgRemoverFn;
+    const dynamicImport = new Function('u', 'return import(u)');
+    const endpoints = [
+      'https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm',
+      'https://esm.sh/@imgly/background-removal@1.5.5'
+    ];
+    let lastError = null;
+    for (const url of endpoints) {
+      try {
+        const mod = await dynamicImport(url);
+        const fn = mod && (mod.removeBackground || mod.default);
+        if (typeof fn === 'function') {
+          this._aiBgRemoverFn = fn;
+          return fn;
+        }
+      } catch (err) {
+        lastError = err;
+      }
+    }
+    throw lastError || new Error('AI 누끼 모듈을 불러올 수 없습니다. 인터넷 연결을 확인해 주세요.');
+  }
+
+  async runAiBackgroundRemoval(sourceCanvas, onProgress) {
+    const notify = (msg) => {
+      if (typeof onProgress === 'function') onProgress(msg);
+    };
+    notify('🤖 무료 AI 모델 연결 중...');
+    const removeBackground = await this.loadAiBgRemoverModule();
+    const inputBlob = this.dataUrlToBlob(sourceCanvas.toDataURL('image/png'));
+
+    const resultBlob = await removeBackground(inputBlob, {
+      model: 'isnet_quint8',
+      device: 'cpu',
+      progress: (key, current, total) => {
+        if (total > 0) {
+          const pct = Math.min(100, Math.round((current / total) * 100));
+          notify(`🤖 AI 모델 다운로드/분석 중... ${pct}%`);
+        } else {
+          notify('🤖 AI가 캐릭터와 배경을 분리하는 중...');
+        }
+      }
+    });
+
+    const blobUrl = URL.createObjectURL(resultBlob);
+    try {
+      const img = await this.decodeImageElement(blobUrl);
+      if (!img) throw new Error('AI 결과 이미지를 해석하지 못했습니다.');
+      const normalized = this.normalizeImageElementToPngDataUrl(img);
+      const trimmedCanvas = this.trimAndCenterCanvas(normalized.canvas, 10);
+      const dataUrl = trimmedCanvas.toDataURL('image/png');
+      const finalImg = (await this.decodeImageElement(dataUrl)) || img;
+      notify('✅ AI 정밀 누끼 완료!');
+      return { canvas: trimmedCanvas, dataUrl, imageEl: finalImg };
+    } finally {
+      URL.revokeObjectURL(blobUrl);
+    }
+  }
+
+  importEnemyImageFile(file) {
+    return new Promise((resolve, reject) => {
+      if (!file) {
+        reject(new Error('파일이 선택되지 않았습니다.'));
+        return;
+      }
+      const isImageType =
+        (file.type && file.type.startsWith('image/')) ||
+        /\.(png|jpe?g|webp|gif|bmp|svg)$/i.test(file.name || '');
+      if (!isImageType) {
+        reject(new Error('PNG, JPG, WebP 등 그림 파일만 불러올 수 있습니다.'));
+        return;
+      }
+      if (file.size > ENEMY_IMAGE_MAX_RAW_BYTES) {
+        reject(new Error('파일 용량이 20MB를 초과합니다. 20MB 이하의 그림 파일을 선택해 주세요.'));
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const rawUrl = String(reader.result || '');
+          const img = await this.decodeImageElement(rawUrl);
+          if (!img) {
+            reject(new Error('그림 파일을 읽을 수 없습니다. 손상되지 않은 이미지인지 확인해 주세요.'));
+            return;
+          }
+          const normalized = this.normalizeImageElementToPngDataUrl(img);
+          if (!normalized || !normalized.dataUrl) {
+            reject(new Error('이미지 변환 중 오류가 발생했습니다.'));
+            return;
+          }
+          const alreadyTransparent = this.hasMeaningfulTransparency(normalized.canvas);
+          let processedCanvas = normalized.canvas;
+          let autoBgRemoved = false;
+          if (!alreadyTransparent) {
+            processedCanvas = this.applyAutoBgRemovalCanvas(normalized.canvas, 38);
+            autoBgRemoved = true;
+          }
+          const finalDataUrl = processedCanvas.toDataURL('image/png');
+          const finalImg = (await this.decodeImageElement(finalDataUrl)) || img;
+          resolve({
+            sourceCanvas: normalized.canvas,
+            workCanvas: processedCanvas,
+            dataUrl: finalDataUrl,
+            imageEl: finalImg,
+            origW: normalized.origW,
+            origH: normalized.origH,
+            resized: normalized.resized,
+            alreadyTransparent,
+            autoBgRemoved
+          });
+        } catch (err) {
+          reject(err);
+        }
+      };
+      reader.onerror = () => reject(new Error('파일을 읽는 중 오류가 발생했습니다.'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  sanitizeEnemyDraft(enemyId, raw) {
+    const def = DEFAULT_ENEMIES[enemyId];
+    const defGuide = DEFAULT_ENEMY_GUIDES[enemyId] || { role: '해적선', desc: '' };
+    const src = raw && typeof raw === 'object' ? raw : {};
+
+    const name = String(src.name == null ? def.name : src.name).trim().slice(0, 24) || def.name;
+    const emoji = String(src.emoji == null ? def.emoji : src.emoji).trim().slice(0, 4) || def.emoji;
+    const color = isValidHexColor(src.color) ? src.color.trim().toLowerCase() : def.color.toLowerCase();
+    const radius = Math.round(clamp(Number.isFinite(Number(src.radius)) ? Number(src.radius) : def.radius, 12, 48));
+    const visualType = DEFAULT_ENEMIES[src.visualType] ? src.visualType : def.id;
+    const validAcc = ENEMY_ACCESSORY_OPTIONS.some((o) => o.id === src.accessory);
+    const accessory = validAcc ? src.accessory : 'none';
+
+    const maxHp = Math.round(clamp(Number.isFinite(Number(src.maxHp)) ? Number(src.maxHp) : def.maxHp, 10, 999999));
+    const atk = Math.round(clamp(Number.isFinite(Number(src.atk)) ? Number(src.atk) : def.atk, 1, 99999));
+    const defStat = Math.round(clamp(Number.isFinite(Number(src.def)) ? Number(src.def) : def.def, 0, 9999));
+    const speed = Math.round(clamp(Number.isFinite(Number(src.speed)) ? Number(src.speed) : def.speed, 8, 220));
+    const range = Math.round(clamp(Number.isFinite(Number(src.range)) ? Number(src.range) : def.range, 20, 420));
+
+    let resistVal = Number.isFinite(Number(src.rangedResist)) ? Number(src.rangedResist) : def.rangedResist;
+    if (resistVal > 1) resistVal = resistVal / 100;
+    const rangedResist = Number(clamp(resistVal, 0, 0.9).toFixed(2));
+
+    const blockWeight = Math.round(
+      clamp(Number.isFinite(Number(src.blockWeight)) ? Number(src.blockWeight) : def.blockWeight, 1, 5)
+    );
+    const goldReward = Math.round(
+      clamp(Number.isFinite(Number(src.goldReward)) ? Number(src.goldReward) : def.goldReward, 1, 99999)
+    );
+    const desc = String(src.desc == null ? defGuide.desc : src.desc).trim().slice(0, 160) || defGuide.desc;
+
+    return {
+      name,
+      emoji,
+      color,
+      radius,
+      visualType,
+      accessory,
+      maxHp,
+      atk,
+      def: defStat,
+      speed,
+      range,
+      rangedResist,
+      blockWeight,
+      goldReward,
+      desc
+    };
+  }
+
+  applyEnemyOverride(enemyId, override) {
+    const cfg = CONFIG.ENEMIES[enemyId];
+    const def = DEFAULT_ENEMIES[enemyId];
+    if (!cfg || !def || !override) return;
+
+    cfg.name = override.name;
+    cfg.emoji = override.emoji;
+    cfg.color = override.color;
+    cfg.customColor = override.color.toLowerCase() !== def.color.toLowerCase();
+    cfg.radius = override.radius;
+    cfg.visualType = override.visualType;
+    cfg.accessory = override.accessory;
+    cfg.maxHp = override.maxHp;
+    cfg.atk = override.atk;
+    cfg.def = override.def;
+    cfg.speed = override.speed;
+    cfg.range = override.range;
+    cfg.rangedResist = override.rangedResist;
+    cfg.blockWeight = override.blockWeight;
+    cfg.goldReward = override.goldReward;
+
+    if (CONFIG.LORE.enemyGuides[enemyId]) {
+      CONFIG.LORE.enemyGuides[enemyId].desc = override.desc;
+    }
+
+    this.syncActiveEnemiesWithConfig(enemyId);
+  }
+
+  syncActiveEnemiesWithConfig(enemyId) {
+    if (!Array.isArray(this.enemies) || this.enemies.length === 0) return;
+    const cfg = CONFIG.ENEMIES[enemyId];
+    if (!cfg) return;
+
+    for (const enemy of this.enemies) {
+      if (enemy.type !== enemyId) continue;
+      const hpScale = enemy.hpScale || 1;
+      const atkScale = enemy.atkScale || 1;
+      const goldScale = enemy.goldScale || 1;
+      const defBonus = enemy.defBonus || 0;
+      const speedScale = enemy.speedScale || 1.15;
+
+      const hpRatio = enemy.maxHp > 0 ? clamp(enemy.hp / enemy.maxHp, 0.05, 1) : 1;
+      const nextMaxHp = Math.max(10, Math.round(cfg.maxHp * hpScale));
+
+      enemy.name = cfg.name;
+      enemy.emoji = cfg.emoji;
+      enemy.color = cfg.color;
+      enemy.customColor = Boolean(cfg.customColor);
+      enemy.radius = cfg.radius;
+      enemy.visualType = cfg.visualType || enemy.type;
+      enemy.accessory = cfg.accessory || 'none';
+      enemy.maxHp = nextMaxHp;
+      enemy.hp = Math.max(1, Math.round(nextMaxHp * hpRatio));
+      enemy.atk = Math.max(1, Math.round(cfg.atk * atkScale));
+      enemy.def = cfg.def + defBonus;
+      enemy.speed = Math.round(cfg.speed * speedScale);
+      enemy.range = cfg.range;
+      enemy.rangedResist = cfg.rangedResist || 0;
+      enemy.blockWeight = cfg.blockWeight;
+      enemy.goldReward = Math.max(1, Math.round(cfg.goldReward * goldScale));
+    }
+  }
+
+  loadCustomEnemies() {
+    this.customEnemies = {};
+    try {
+      if (!window.localStorage) return;
+      const raw = window.localStorage.getItem(ENEMY_CUSTOM_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return;
+
+      for (const [enemyId, entry] of Object.entries(parsed)) {
+        if (!DEFAULT_ENEMIES[enemyId]) continue;
+        const clean = this.sanitizeEnemyDraft(enemyId, entry);
+        this.customEnemies[enemyId] = clean;
+        this.applyEnemyOverride(enemyId, clean);
+      }
+    } catch (_) {
+      this.customEnemies = {};
+    }
+  }
+
+  saveCustomEnemiesStorage() {
+    try {
+      if (!window.localStorage) return;
+      if (Object.keys(this.customEnemies).length === 0) {
+        window.localStorage.removeItem(ENEMY_CUSTOM_STORAGE_KEY);
+      } else {
+        window.localStorage.setItem(ENEMY_CUSTOM_STORAGE_KEY, JSON.stringify(this.customEnemies));
+      }
+    } catch (_) {}
+  }
+
+  async saveSingleCustomEnemy(enemyId, rawDraft, imageDataUrl = undefined) {
+    if (!DEFAULT_ENEMIES[enemyId]) return null;
+    const clean = this.sanitizeEnemyDraft(enemyId, rawDraft);
+    this.customEnemies[enemyId] = clean;
+    this.applyEnemyOverride(enemyId, clean);
+    this.saveCustomEnemiesStorage();
+
+    if (imageDataUrl !== undefined) {
+      await this.setCustomEnemyImage(enemyId, imageDataUrl);
+    }
+
+    if (this.sound) this.sound.playUpgrade();
+    this.showToast(`💾 ${clean.emoji} ${clean.name} 저장 완료! 게임에 즉시 적용됩니다.`);
+    return clean;
+  }
+
+  resetSingleCustomEnemy(enemyId) {
+    const def = DEFAULT_ENEMIES[enemyId];
+    if (!def) return;
+    delete this.customEnemies[enemyId];
+    delete this.customEnemyImageUrls[enemyId];
+    delete this.customEnemyImages[enemyId];
+    if (this.imageStore) {
+      this.imageStore.remove(enemyId);
+    }
+    Object.assign(CONFIG.ENEMIES[enemyId], JSON.parse(JSON.stringify(def)), {
+      visualType: enemyId,
+      accessory: 'none',
+      customColor: false
+    });
+    if (DEFAULT_ENEMY_GUIDES[enemyId]) {
+      CONFIG.LORE.enemyGuides[enemyId] = JSON.parse(JSON.stringify(DEFAULT_ENEMY_GUIDES[enemyId]));
+    }
+    this.syncActiveEnemiesWithConfig(enemyId);
+    this.saveCustomEnemiesStorage();
+    this.showToast(`↺ ${def.emoji} ${def.name} 기본값(그림 포함)으로 복원되었습니다.`);
+  }
+
+  resetAllCustomEnemies() {
+    for (const enemyId of Object.keys(DEFAULT_ENEMIES)) {
+      const def = DEFAULT_ENEMIES[enemyId];
+      Object.assign(CONFIG.ENEMIES[enemyId], JSON.parse(JSON.stringify(def)), {
+        visualType: enemyId,
+        accessory: 'none',
+        customColor: false
+      });
+      if (DEFAULT_ENEMY_GUIDES[enemyId]) {
+        CONFIG.LORE.enemyGuides[enemyId] = JSON.parse(JSON.stringify(DEFAULT_ENEMY_GUIDES[enemyId]));
+      }
+      this.syncActiveEnemiesWithConfig(enemyId);
+    }
+    this.customEnemies = {};
+    this.customEnemyImageUrls = {};
+    this.customEnemyImages = {};
+    if (this.imageStore) {
+      this.imageStore.clear();
+    }
+    this.saveCustomEnemiesStorage();
+    this.showToast('🔄 모든 해적선·보스 도감(커스텀 그림 포함)이 기본값으로 초기화되었습니다.');
+  }
+
+  renderEnemyEditor(container, enemyId) {
+    const cfg = CONFIG.ENEMIES[enemyId];
+    const gInfo = CONFIG.LORE.enemyGuides[enemyId] || { role: '해적선', desc: '' };
+    if (!cfg) return;
+
+    let pendingImageDataUrl = this.customEnemyImageUrls[enemyId] || null;
+    let pendingImageEl = this.customEnemyImages[enemyId] || null;
+    let sourceCanvas = pendingImageEl ? this.normalizeImageElementToPngDataUrl(pendingImageEl).canvas : null;
+    let workCanvas = sourceCanvas ? this.cloneCanvas(sourceCanvas) : null;
+    let bgMode = 'original'; // 'autoCutout' | 'circle' | 'original' | 'ai'
+    let bgTolerance = 38;
+    let wandMode = false;
+    let wandUndoStack = [];
+    let aiBusy = false;
+
+    const visualOptionsHtml = ENEMY_VISUAL_OPTIONS.map(
+      (opt) =>
+        `<option value="${opt.id}"${(cfg.visualType || cfg.id) === opt.id ? ' selected' : ''}>${escapeHtml(opt.label)}</option>`
+    ).join('');
+
+    const accOptionsHtml = ENEMY_ACCESSORY_OPTIONS.map(
+      (opt) =>
+        `<option value="${opt.id}"${(cfg.accessory || 'none') === opt.id ? ' selected' : ''}>${escapeHtml(opt.label)}</option>`
+    ).join('');
+
+    const panel = document.createElement('div');
+    panel.className = 'enemy-editor-panel';
+    panel.innerHTML = `
+      <div class="editor-header">
+        <div class="editor-title">✏️ 개별 캐릭터 편집 — ${escapeHtml(cfg.emoji)} ${escapeHtml(cfg.name)} (${cfg.isBoss ? '보스 기함' : '해적선'})</div>
+        <button type="button" class="mini-action-btn" id="editorBackTopBtn">← 도감 목록</button>
+      </div>
+
+      <div class="editor-layout">
+        <div class="editor-preview-box">
+          <canvas class="editor-preview-canvas" id="editorPreviewCanvas" width="132" height="132"></canvas>
+          <div class="editor-preview-name" id="editorPreviewName">${escapeHtml(cfg.emoji)} ${escapeHtml(cfg.name)}</div>
+          <div class="bestiary-toolbar-note" id="editorPreviewMeta">크기 ${cfg.radius} · HP ${cfg.maxHp} · 공격 ${cfg.atk}</div>
+          <div class="editor-image-status" id="editorImageStatus"></div>
+
+          <div class="editor-bg-tools${pendingImageDataUrl ? '' : ' hidden'}" id="editorBgTools">
+            <div class="bg-mode-row">
+              <button type="button" class="bg-mode-btn" data-bg-mode="autoCutout">✂️ 누끼</button>
+              <button type="button" class="bg-mode-btn" data-bg-mode="circle">⭕ 원형</button>
+              <button type="button" class="bg-mode-btn active" data-bg-mode="original">🖼️ 원본</button>
+            </div>
+            <div class="bg-slider-row">
+              <label for="edBgTolerance"><span>배경 제거 민감도</span><span id="edBgTolVal">38</span></label>
+              <input id="edBgTolerance" type="range" min="10" max="90" step="2" value="38" />
+            </div>
+            <div class="bg-extra-row">
+              <button type="button" class="mini-action-btn" id="edWandToggleBtn">🪄 클릭 지우개</button>
+              <button type="button" class="mini-action-btn" id="edWandUndoBtn" disabled>↩️ 되돌리기</button>
+            </div>
+            <button type="button" class="mini-action-btn ai-btn" id="edAiCutoutBtn">🤖 AI 정밀 누끼 (복잡한 사진)</button>
+            <div class="ai-progress-text" id="edAiProgress"></div>
+          </div>
+
+          <div class="editor-image-tip">외부 사각형 사진 불러올 시 바탕 자동 제거<br />남은 바탕은 클릭 지우개·AI 누끼로 정리</div>
+        </div>
+
+        <div class="editor-form-grid">
+          <div class="editor-field">
+            <label for="edName">캐릭터 이름</label>
+            <input id="edName" type="text" maxlength="24" value="${escapeHtml(cfg.name)}" />
+          </div>
+          <div class="editor-field">
+            <label for="edEmoji">아이콘 (이모지)</label>
+            <input id="edEmoji" type="text" maxlength="4" value="${escapeHtml(cfg.emoji)}" />
+          </div>
+          <div class="editor-field">
+            <label for="edColor">테마 색상</label>
+            <input id="edColor" type="color" value="${escapeHtml(isValidHexColor(cfg.color) ? cfg.color : '#38bdf8')}" />
+          </div>
+
+          <div class="editor-field">
+            <label for="edVisualType">기본 외형 모델</label>
+            <select id="edVisualType">${visualOptionsHtml}</select>
+          </div>
+          <div class="editor-field">
+            <label for="edAccessory">특수 장식 · 오라</label>
+            <select id="edAccessory">${accOptionsHtml}</select>
+          </div>
+          <div class="editor-field">
+            <label for="edRadius">캐릭터 크기 (12~48)</label>
+            <input id="edRadius" type="number" min="12" max="48" step="1" value="${cfg.radius}" />
+          </div>
+
+          <div class="editor-field">
+            <label for="edMaxHp">기본 체력 HP</label>
+            <input id="edMaxHp" type="number" min="10" max="999999" step="10" value="${cfg.maxHp}" />
+          </div>
+          <div class="editor-field">
+            <label for="edAtk">기본 화력 ATK</label>
+            <input id="edAtk" type="number" min="1" max="99999" step="1" value="${cfg.atk}" />
+          </div>
+          <div class="editor-field">
+            <label for="edDef">기본 방어력 DEF</label>
+            <input id="edDef" type="number" min="0" max="9999" step="1" value="${cfg.def}" />
+          </div>
+
+          <div class="editor-field">
+            <label for="edSpeed">이동 속도 (8~220)</label>
+            <input id="edSpeed" type="number" min="8" max="220" step="2" value="${cfg.speed}" />
+          </div>
+          <div class="editor-field">
+            <label for="edRange">사거리 (20~420)</label>
+            <input id="edRange" type="number" min="20" max="420" step="5" value="${cfg.range}" />
+          </div>
+          <div class="editor-field">
+            <label for="edRangedResist">원거리 저항 % (0~90)</label>
+            <input id="edRangedResist" type="number" min="0" max="90" step="5" value="${Math.round((cfg.rangedResist || 0) * 100)}" />
+          </div>
+
+          <div class="editor-field">
+            <label for="edBlockWeight">저지 소모 (1~5)</label>
+            <input id="edBlockWeight" type="number" min="1" max="5" step="1" value="${cfg.blockWeight}" />
+          </div>
+          <div class="editor-field">
+            <label for="edGoldReward">기본 크레딧 보상</label>
+            <input id="edGoldReward" type="number" min="1" max="99999" step="5" value="${cfg.goldReward}" />
+          </div>
+          <div class="editor-field">
+            <label>캐릭터 ID</label>
+            <input type="text" value="${escapeHtml(enemyId)}" disabled />
+          </div>
+
+          <div class="editor-field full-span">
+            <label for="edDesc">도감 설명</label>
+            <input id="edDesc" type="text" maxlength="160" value="${escapeHtml(gInfo.desc)}" />
+          </div>
+        </div>
+      </div>
+
+      <div class="editor-actions">
+        <div class="editor-actions-left">
+          <button type="button" class="mini-action-btn" id="editorExportPngBtn">🖼️ 그림 파일로 저장 (.png)</button>
+          <button type="button" class="mini-action-btn edit-btn" id="editorImportImgBtn">📂 수정한 그림 불러오기</button>
+          <input type="file" id="editorImportImgInput" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/svg+xml,image/*" style="display:none;" />
+          <button type="button" class="mini-action-btn" id="editorClearImgBtn">🧹 기본 그림으로</button>
+          <button type="button" class="mini-action-btn danger-btn" id="editorResetOneBtn">↺ 전체 기본값 복원</button>
+        </div>
+        <div class="editor-actions-right">
+          <button type="button" class="mini-action-btn" id="editorCancelBtn">← 취소</button>
+          <button type="button" class="mini-action-btn edit-btn" id="editorSaveBtn">💾 이 캐릭터 저장 · 게임 적용</button>
+        </div>
+      </div>
+    `;
+
+    container.appendChild(panel);
+
+    const fields = {
+      name: panel.querySelector('#edName'),
+      emoji: panel.querySelector('#edEmoji'),
+      color: panel.querySelector('#edColor'),
+      visualType: panel.querySelector('#edVisualType'),
+      accessory: panel.querySelector('#edAccessory'),
+      radius: panel.querySelector('#edRadius'),
+      maxHp: panel.querySelector('#edMaxHp'),
+      atk: panel.querySelector('#edAtk'),
+      def: panel.querySelector('#edDef'),
+      speed: panel.querySelector('#edSpeed'),
+      range: panel.querySelector('#edRange'),
+      rangedResist: panel.querySelector('#edRangedResist'),
+      blockWeight: panel.querySelector('#edBlockWeight'),
+      goldReward: panel.querySelector('#edGoldReward'),
+      desc: panel.querySelector('#edDesc')
+    };
+
+    const previewCanvas = panel.querySelector('#editorPreviewCanvas');
+    const previewName = panel.querySelector('#editorPreviewName');
+    const previewMeta = panel.querySelector('#editorPreviewMeta');
+    const imageStatus = panel.querySelector('#editorImageStatus');
+    const bgToolsBox = panel.querySelector('#editorBgTools');
+    const bgTolInput = panel.querySelector('#edBgTolerance');
+    const bgTolVal = panel.querySelector('#edBgTolVal');
+    const wandToggleBtn = panel.querySelector('#edWandToggleBtn');
+    const wandUndoBtn = panel.querySelector('#edWandUndoBtn');
+    const aiCutoutBtn = panel.querySelector('#edAiCutoutBtn');
+    const aiProgressEl = panel.querySelector('#edAiProgress');
+    const bgModeBtns = Array.from(panel.querySelectorAll ? panel.querySelectorAll('[data-bg-mode]') : []);
+
+    const readDraft = () =>
+      this.sanitizeEnemyDraft(enemyId, {
+        name: fields.name.value,
+        emoji: fields.emoji.value,
+        color: fields.color.value,
+        visualType: fields.visualType.value,
+        accessory: fields.accessory.value,
+        radius: Number(fields.radius.value),
+        maxHp: Number(fields.maxHp.value),
+        atk: Number(fields.atk.value),
+        def: Number(fields.def.value),
+        speed: Number(fields.speed.value),
+        range: Number(fields.range.value),
+        rangedResist: Number(fields.rangedResist.value) / 100,
+        blockWeight: Number(fields.blockWeight.value),
+        goldReward: Number(fields.goldReward.value),
+        desc: fields.desc.value
+      });
+
+    const applyDraftToInputs = (draft) => {
+      fields.name.value = draft.name;
+      fields.emoji.value = draft.emoji;
+      fields.color.value = draft.color;
+      fields.visualType.value = draft.visualType;
+      fields.accessory.value = draft.accessory;
+      fields.radius.value = String(draft.radius);
+      fields.maxHp.value = String(draft.maxHp);
+      fields.atk.value = String(draft.atk);
+      fields.def.value = String(draft.def);
+      fields.speed.value = String(draft.speed);
+      fields.range.value = String(draft.range);
+      fields.rangedResist.value = String(Math.round(draft.rangedResist * 100));
+      fields.blockWeight.value = String(draft.blockWeight);
+      fields.goldReward.value = String(draft.goldReward);
+      fields.desc.value = draft.desc;
+    };
+
+    const syncBgToolsUi = () => {
+      if (bgToolsBox) bgToolsBox.classList.toggle('hidden', !pendingImageDataUrl);
+      for (const btn of bgModeBtns) {
+        btn.classList.toggle('active', btn.dataset && btn.dataset.bgMode === bgMode);
+      }
+      if (wandToggleBtn) {
+        wandToggleBtn.classList.toggle('wand-on', wandMode);
+        wandToggleBtn.textContent = wandMode ? '🪄 지우개 ON (클릭)' : '🪄 클릭 지우개';
+      }
+      if (wandUndoBtn) wandUndoBtn.disabled = wandUndoStack.length === 0;
+      if (previewCanvas) previewCanvas.classList.toggle('wand-active', Boolean(wandMode && pendingImageDataUrl));
+    };
+
+    const updatePreview = () => {
+      const draft = readDraft();
+      const def = DEFAULT_ENEMIES[enemyId];
+      previewName.textContent = `${draft.emoji} ${draft.name}`;
+      previewMeta.textContent = `크기 ${draft.radius} · HP ${draft.maxHp} · 화력 ${draft.atk} · 저항 ${Math.round(draft.rangedResist * 100)}%`;
+      if (imageStatus) {
+        if (!pendingImageDataUrl) imageStatus.textContent = '🎨 기본 일러스트 사용 중';
+        else if (bgMode === 'ai') imageStatus.textContent = '🤖 AI 정밀 누끼 적용됨';
+        else if (bgMode === 'circle') imageStatus.textContent = '⭕ 원형 프레임 적용됨';
+        else if (bgMode === 'autoCutout') imageStatus.textContent = '✂️ 자동 누끼 적용됨';
+        else imageStatus.textContent = '🖼️ 커스텀 그림 적용됨';
+        imageStatus.classList.toggle('has-image', Boolean(pendingImageDataUrl));
+      }
+
+      syncBgToolsUi();
+
+      if (wandMode && workCanvas && previewCanvas) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const size = 132;
+        previewCanvas.width = size * dpr;
+        previewCanvas.height = size * dpr;
+        const pctx = previewCanvas.getContext('2d');
+        if (pctx) {
+          pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          pctx.clearRect(0, 0, size, size);
+          pctx.drawImage(workCanvas, 0, 0, size, size);
+        }
+        return;
+      }
+
+      this.renderEnemyPortrait(
+        previewCanvas,
+        {
+          id: enemyId,
+          isBoss: Boolean(cfg.isBoss),
+          color: draft.color,
+          customColor: draft.color.toLowerCase() !== def.color.toLowerCase(),
+          radius: draft.radius,
+          visualType: draft.visualType,
+          accessory: draft.accessory,
+          overrideImageEl: pendingImageEl || null,
+          useNoCustomImage: !pendingImageDataUrl
+        },
+        132
+      );
+    };
+
+    const commitWorkCanvas = async (nextCanvas) => {
+      workCanvas = nextCanvas;
+      pendingImageDataUrl = workCanvas.toDataURL('image/png');
+      pendingImageEl = (await this.decodeImageElement(pendingImageDataUrl)) || pendingImageEl;
+      updatePreview();
+    };
+
+    const rebuildFromSourceByMode = async (mode) => {
+      if (!sourceCanvas) return;
+      bgMode = mode;
+      wandUndoStack = [];
+      let nextCanvas;
+      if (mode === 'autoCutout') nextCanvas = this.applyAutoBgRemovalCanvas(sourceCanvas, bgTolerance);
+      else if (mode === 'circle') nextCanvas = this.applyCircleTokenCanvas(sourceCanvas, fields.color.value);
+      else nextCanvas = this.cloneCanvas(sourceCanvas);
+      await commitWorkCanvas(nextCanvas);
+    };
+
+    for (const el of Object.values(fields)) {
+      if (!el) continue;
+      el.addEventListener('input', () => {
+        if (el === fields.color && bgMode === 'circle' && sourceCanvas) {
+          rebuildFromSourceByMode('circle');
+          return;
+        }
+        updatePreview();
+      });
+      el.addEventListener('change', () => {
+        if (el === fields.color && bgMode === 'circle' && sourceCanvas) {
+          rebuildFromSourceByMode('circle');
+          return;
+        }
+        updatePreview();
       });
     }
+
+    for (const btn of bgModeBtns) {
+      btn.addEventListener('click', () => {
+        if (aiBusy || !sourceCanvas) return;
+        const mode = btn.dataset && btn.dataset.bgMode;
+        if (!mode) return;
+        if (aiProgressEl) aiProgressEl.textContent = '';
+        rebuildFromSourceByMode(mode);
+      });
+    }
+
+    if (bgTolInput) {
+      bgTolInput.addEventListener('input', () => {
+        bgTolerance = Number(bgTolInput.value) || 38;
+        if (bgTolVal) bgTolVal.textContent = String(bgTolerance);
+        if (bgMode === 'autoCutout' && sourceCanvas && !aiBusy) {
+          rebuildFromSourceByMode('autoCutout');
+        }
+      });
+    }
+
+    if (wandToggleBtn) {
+      wandToggleBtn.addEventListener('click', () => {
+        if (!workCanvas || aiBusy) return;
+        wandMode = !wandMode;
+        updatePreview();
+        if (wandMode) this.showToast('🪄 미리보기에서 지울 배경 부분을 클릭하세요!');
+      });
+    }
+
+    if (wandUndoBtn) {
+      wandUndoBtn.addEventListener('click', async () => {
+        if (wandUndoStack.length === 0 || aiBusy) return;
+        const prevCanvas = wandUndoStack.pop();
+        await commitWorkCanvas(prevCanvas);
+        this.showToast('↩️ 클릭 지우개 직전 단계로 되돌렸습니다.');
+      });
+    }
+
+    if (previewCanvas) {
+      previewCanvas.addEventListener('click', async (e) => {
+        if (!wandMode || !workCanvas || aiBusy) return;
+        const rect = previewCanvas.getBoundingClientRect();
+        if (!rect || rect.width <= 0 || rect.height <= 0) return;
+        const px = ((e.clientX - rect.left) / rect.width) * workCanvas.width;
+        const py = ((e.clientY - rect.top) / rect.height) * workCanvas.height;
+
+        const snapshot = this.cloneCanvas(workCanvas);
+        const res = this.applyMagicWandAtCanvas(workCanvas, px, py, bgTolerance);
+        if (res.erased > 0) {
+          wandUndoStack.push(snapshot);
+          if (wandUndoStack.length > 15) wandUndoStack.shift();
+          await commitWorkCanvas(workCanvas);
+        } else {
+          this.showToast('이미 투명한 영역입니다. 지울 배경 색상을 클릭해 주세요.');
+        }
+      });
+    }
+
+    if (aiCutoutBtn) {
+      aiCutoutBtn.addEventListener('click', async () => {
+        if (!sourceCanvas || aiBusy) return;
+        aiBusy = true;
+        aiCutoutBtn.disabled = true;
+        wandMode = false;
+        updatePreview();
+        try {
+          const aiRes = await this.runAiBackgroundRemoval(sourceCanvas, (msg) => {
+            if (aiProgressEl) aiProgressEl.textContent = msg;
+          });
+          bgMode = 'ai';
+          wandUndoStack = [];
+          workCanvas = aiRes.canvas;
+          pendingImageDataUrl = aiRes.dataUrl;
+          pendingImageEl = aiRes.imageEl;
+          if (this.sound) this.sound.playUpgrade();
+          this.showToast('🤖 AI 정밀 누끼 완료! 저장 버튼을 눌러 게임에 적용하세요.');
+        } catch (err) {
+          const msg = err && err.message ? err.message : 'AI 누끼 처리에 실패했습니다.';
+          if (aiProgressEl) aiProgressEl.textContent = `⚠️ ${msg}`;
+          this.showToast(`⚠️ ${msg} (자동 누끼/클릭 지우개/원형 모드를 사용해 보세요)`);
+        } finally {
+          aiBusy = false;
+          aiCutoutBtn.disabled = false;
+          updatePreview();
+        }
+      });
+    }
+
+    const backToList = () => {
+      this.editingEnemyId = null;
+      this.renderGameMenuTab('enemies');
+    };
+
+    panel.querySelector('#editorBackTopBtn').addEventListener('click', backToList);
+    panel.querySelector('#editorCancelBtn').addEventListener('click', backToList);
+
+    panel.querySelector('#editorSaveBtn').addEventListener('click', async () => {
+      if (aiBusy) return;
+      await this.saveSingleCustomEnemy(enemyId, readDraft(), pendingImageDataUrl);
+      this.editingEnemyId = null;
+      this.renderGameMenuTab('enemies');
+    });
+
+    panel.querySelector('#editorClearImgBtn').addEventListener('click', () => {
+      if (aiBusy) return;
+      pendingImageDataUrl = null;
+      pendingImageEl = null;
+      sourceCanvas = null;
+      workCanvas = null;
+      wandMode = false;
+      wandUndoStack = [];
+      bgMode = 'original';
+      if (aiProgressEl) aiProgressEl.textContent = '';
+      updatePreview();
+      this.showToast('🧹 기본 일러스트로 되돌렸습니다. 저장 버튼을 눌러 적용하세요.');
+    });
+
+    panel.querySelector('#editorResetOneBtn').addEventListener('click', () => {
+      if (aiBusy) return;
+      this.resetSingleCustomEnemy(enemyId);
+      pendingImageDataUrl = null;
+      pendingImageEl = null;
+      sourceCanvas = null;
+      workCanvas = null;
+      wandMode = false;
+      wandUndoStack = [];
+      bgMode = 'original';
+      if (aiProgressEl) aiProgressEl.textContent = '';
+      const restored = this.sanitizeEnemyDraft(enemyId, CONFIG.ENEMIES[enemyId]);
+      applyDraftToInputs(restored);
+      updatePreview();
+    });
+
+    panel.querySelector('#editorExportPngBtn').addEventListener('click', () => {
+      const draft = readDraft();
+      const def = DEFAULT_ENEMIES[enemyId];
+      this.exportEnemyPng(
+        enemyId,
+        {
+          ...draft,
+          customColor: draft.color.toLowerCase() !== def.color.toLowerCase()
+        },
+        pendingImageEl
+      );
+    });
+
+    const importImgInput = panel.querySelector('#editorImportImgInput');
+    panel.querySelector('#editorImportImgBtn').addEventListener('click', () => {
+      if (aiBusy) return;
+      importImgInput.value = '';
+      importImgInput.click();
+    });
+    importImgInput.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        const res = await this.importEnemyImageFile(file);
+        sourceCanvas = res.sourceCanvas;
+        workCanvas = res.workCanvas;
+        pendingImageDataUrl = res.dataUrl;
+        pendingImageEl = res.imageEl;
+        wandMode = false;
+        wandUndoStack = [];
+        bgMode = res.autoBgRemoved ? 'autoCutout' : 'original';
+        if (aiProgressEl) aiProgressEl.textContent = '';
+        updatePreview();
+
+        if (res.autoBgRemoved) {
+          this.showToast('✂️ 사각형 배경을 자동 제거했습니다! 남은 배경은 클릭 지우개·AI 누끼로 정리하세요.');
+        } else {
+          const resizeMsg = res.resized
+            ? `(${res.origW}×${res.origH} → ${ENEMY_IMAGE_EXPORT_SIZE}×${ENEMY_IMAGE_EXPORT_SIZE} 자동 맞춤)`
+            : `(${ENEMY_IMAGE_EXPORT_SIZE}×${ENEMY_IMAGE_EXPORT_SIZE})`;
+          this.showToast(`🖼️ 투명 PNG 불러오기 완료 ${resizeMsg}! 저장 버튼을 눌러 적용하세요.`);
+        }
+      } catch (err) {
+        this.showToast(`⚠️ ${err && err.message ? err.message : '그림 파일을 불러올 수 없습니다.'}`);
+      }
+    });
+
+    updatePreview();
+  }
+
+  renderEnemyPortrait(canvas, enemyCfg, size = 68) {
+    if (!canvas) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = size * dpr;
+    canvas.height = size * dpr;
+    const pctx = canvas.getContext('2d');
+    if (!pctx) return;
+
+    pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    pctx.clearRect(0, 0, size, size);
+    pctx.save();
+    pctx.translate(size * 0.5, size * 0.5);
+    const sizeRatio = size / 68;
+    const radiusScale = clamp((enemyCfg.radius || 20) / (enemyCfg.isBoss ? 32 : 20), 0.78, 1.32);
+    const baseScale = enemyCfg.isBoss ? 0.92 : 1.12;
+    pctx.scale(baseScale * sizeRatio * radiusScale, baseScale * sizeRatio * radiusScale);
+    this.drawEnemyBody(
+      pctx,
+      {
+        uid: 3,
+        type: enemyCfg.id,
+        visualType: enemyCfg.visualType || enemyCfg.id,
+        accessory: enemyCfg.accessory || 'none',
+        color: enemyCfg.color,
+        customColor: Boolean(enemyCfg.customColor),
+        radius: enemyCfg.radius || 20,
+        isBoss: Boolean(enemyCfg.isBoss),
+        angle: 0,
+        overrideImageEl: enemyCfg.overrideImageEl || null,
+        useNoCustomImage: Boolean(enemyCfg.useNoCustomImage)
+      },
+      1.2,
+      true
+    );
+    pctx.restore();
   }
 
   /**
@@ -4485,15 +6222,109 @@ class Defenders2Game {
     ctx.restore();
   }
 
+  drawEnemyBody(ctx, enemy, nowSec, isPortrait = false) {
+    const model = enemy.visualType || enemy.type;
+    const acc = enemy.accessory || 'none';
+    const r = enemy.radius || 20;
+    const customImg = enemy.useNoCustomImage ? null : this.getCustomEnemyImage(enemy);
+
+    // 1. 배경 오라 (화염 / 서리)
+    if (acc === 'fireAura' || acc === 'iceAura') {
+      const isFire = acc === 'fireAura';
+      const pulse = 1 + Math.sin(nowSec * 7 + (enemy.uid || 1)) * 0.08;
+      const auraR = Math.max(22, r * 1.25) * pulse;
+      ctx.save();
+      const auraGrad = ctx.createRadialGradient(0, 0, 3, 0, 0, auraR);
+      auraGrad.addColorStop(0, isFire ? 'rgba(251, 146, 60, 0.55)' : 'rgba(125, 211, 252, 0.52)');
+      auraGrad.addColorStop(0.65, isFire ? 'rgba(239, 68, 68, 0.25)' : 'rgba(56, 189, 248, 0.24)');
+      auraGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = auraGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, auraR, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = isFire ? '#fb923c' : '#7dd3fc';
+      ctx.lineWidth = 1.4;
+      ctx.globalAlpha = 0.75;
+      ctx.beginPath();
+      ctx.arc(0, 0, auraR * 0.82, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 2. 커스텀 투명 PNG 그림 또는 기본 우주선 일러스트
+    if (customImg) {
+      ctx.save();
+      const drawSize = isPortrait ? 52 : Math.max(36, r * 2.55);
+      // 좌측에서 진입할 때는 좌우 반전, 우측에서 진입할 때는 정방향으로 정립 유지 (거꾸로 뒤집힘 방지)
+      if (!isPortrait && enemy.side === 'left') {
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(customImg, -drawSize * 0.5, -drawSize * 0.5, drawSize, drawSize);
+      ctx.restore();
+    } else {
+      ctx.save();
+      if (!isPortrait && typeof enemy.angle === 'number') {
+        ctx.rotate(enemy.angle);
+      }
+      const isBossModel = Boolean(enemy.isBoss) || String(model).startsWith('boss_');
+      const drawR = isPortrait ? (isBossModel ? 24 : 18) : r;
+      drawPirateShipGraphic(ctx, model, enemy.color, drawR, nowSec, isBossModel);
+      ctx.restore();
+    }
+
+    // 3. 추가 커스텀 장식 (황금 왕관 / 악마 뿔 / 황금 후광)
+    const topY = -(isPortrait ? 20 : r * 0.92);
+    if (acc === 'crown') {
+      ctx.save();
+      ctx.fillStyle = '#fbbf24';
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-7, topY);
+      ctx.lineTo(-8.5, topY - 7.5);
+      ctx.lineTo(-2.5, topY - 2.5);
+      ctx.lineTo(0, topY - 9);
+      ctx.lineTo(2.5, topY - 2.5);
+      ctx.lineTo(8.5, topY - 7.5);
+      ctx.lineTo(7, topY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    } else if (acc === 'horns') {
+      ctx.save();
+      ctx.fillStyle = '#ef4444';
+      ctx.strokeStyle = '#450a0a';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(-6, topY + 2);
+      ctx.quadraticCurveTo(-15, topY - 4, -11.5, topY - 11);
+      ctx.lineTo(-2.5, topY - 1);
+      ctx.moveTo(6, topY + 2);
+      ctx.quadraticCurveTo(15, topY - 4, 11.5, topY - 11);
+      ctx.lineTo(2.5, topY - 1);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    } else if (acc === 'halo') {
+      const floatY = Math.sin(nowSec * 4.5) * 1.4;
+      ctx.save();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.ellipse(0, topY - 6 + floatY, 10, 3.2, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
   renderEnemy(ctx, enemy, sx, sy, uScale, nowSec) {
     ctx.save();
     ctx.translate(enemy.x * sx, enemy.y * sy);
     ctx.scale(uScale, uScale);
 
-    ctx.save();
-    ctx.rotate(enemy.angle);
-    drawPirateShipGraphic(ctx, enemy.type, enemy.color, enemy.radius, nowSec, enemy.isBoss);
-    ctx.restore();
+    this.drawEnemyBody(ctx, enemy, nowSec, false);
 
     if (enemy.stunTimer > 0) {
       ctx.strokeStyle = '#38bdf8';

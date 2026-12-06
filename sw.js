@@ -1,4 +1,4 @@
-const CACHE_NAME = 'defenders2-pwa-v2';
+const CACHE_NAME = 'defenders2-pwa-v3';
 const CORE_ASSETS = [
   './',
   './index.html',
